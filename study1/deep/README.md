@@ -53,3 +53,20 @@ TCN results are offline replay on provisional walking-direction labels. The
 scored region is selected using reference annotations, and recognition delay
 does not include hardware or computation latency. Per-cycle event inputs assume
 reference boundaries and are not compared directly with the real-time task.
+
+## First benchmark
+
+On 6,216 matched cycles, CNN versus SVM balanced accuracy was 53.31% versus
+57.03% under LOSO and 39.61% versus 79.06% within subject. Short-to-long and
+long-to-short LOSO recall were 6.32% and 2.46% for the CNN versus 20.16% and
+21.03% for the SVM. These compare complete model recipes; the LOSO SVM
+uses duration while the CNN does not.
+
+On the 483,009 shared real-time endpoints, TCN LOSO balanced accuracy was
+24.71%, 27.72% and 28.09% at 200, 300 and 400 ms. At 400 ms, M2's full-band
+LDA scored 32.24% and compact HGB scored 36.29%. The TCN did not detect any
+transition events at any length or seed. Its 400 ms within-subject score
+was 17.86%, compared with 43.74% for M2 LDA. These results support keeping
+the current baselines, not a conclusion that deep models cannot improve.
+Further training choices should be compared on inner training folds,
+with transition precision and delay reported together with detection.

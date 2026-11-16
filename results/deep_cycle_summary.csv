@@ -1,0 +1,5 @@
+track,window_ms,protocol,epochs,model,seeds,scored_subjects,scored_windows,scored_limb_trials,balanced_accuracy_mean,balanced_accuracy_sd,balanced_accuracy_seed_sd,macro_f1_mean,macro_f1_sd,macro_f1_seed_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT
+cycle,,LOSO,,SVM_matched,1,8,6216,,57.03,8.13,,53.4,8.02,,88.54,60.82,69.25,20.16,21.03,86.8
+cycle,,LOSO,15,CNN,3,8,6216,,53.31,3.02,0.79,49.77,5.11,0.91,86.43,64.64,73.54,6.32,2.46,87.51
+cycle,,within-subject,,SVM_matched,1,8,6216,,79.06,6.54,,79.66,6.51,,95.45,94.61,92.43,58.1,45.02,93.59
+cycle,,within-subject,15,CNN,3,8,6216,,39.61,10.09,0.61,38.76,11.64,0.4,55.53,77.03,90.09,1.05,0.0,22.65

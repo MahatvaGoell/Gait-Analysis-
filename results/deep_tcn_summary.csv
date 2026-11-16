@@ -1,0 +1,5 @@
+track,model,window_ms,protocol,epochs,seeds,scored_subjects,scored_windows,scored_limb_trials,balanced_accuracy_mean,balanced_accuracy_sd,balanced_accuracy_seed_sd,macro_f1_mean,macro_f1_sd,macro_f1_seed_sd,recall_standing,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT,false_switches_per_trial_median,GI_delay_median_ms,GT_detected_pct,GT_delay_median_ms,GI_detected_pct,transition_detected_pct,transition_delay_median_ms,transition_window_precision_pct
+realtime,TCN,400,LOSO,8,3,8,483009,562,28.09,3.37,0.75,26.11,2.6,1.07,67.52,8.75,52.41,60.22,0.0,0.0,10.19,48.17,533.33,49.47,670.0,51.13,0.0,,
+realtime,TCN,400,within-subject,8,3,8,483009,562,17.86,2.44,0.99,12.99,2.21,1.23,14.44,0.21,40.6,71.29,0.0,0.0,0.0,8.0,40.0,0.0,,0.77,0.0,,
+realtime,TCN,300,LOSO,8,3,8,483009,562,27.72,3.89,0.56,25.47,2.88,0.96,71.92,7.42,50.73,58.74,0.0,0.0,8.31,50.33,550.0,44.13,655.0,42.47,0.0,,
+realtime,TCN,200,LOSO,8,3,8,483009,562,24.71,3.65,0.53,21.85,2.98,1.01,64.77,1.36,49.31,53.66,0.0,0.0,6.38,55.0,646.67,27.52,611.67,7.77,0.0,,
