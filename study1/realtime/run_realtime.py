@@ -54,16 +54,20 @@ def window_features(x: np.ndarray) -> np.ndarray:
                            np.abs(np.diff(x, axis=1)).mean(1), slope], axis=1)
 
 
-def build(graphs, dirs, length, *, match_length=None):
+def calibration_trials(graphs, dirs):
+    """First two walks of each provisional direction per participant, both limbs."""
+    walks = collections.defaultdict(list)
+    for key, (block, walk) in walk_order(graphs).items():
+        walks[(key[0], dirs[key])].append(((block[1], walk), key))
+    return {key for lst in walks.values() for _, key in sorted(lst)[:2]}
+
+
+def build(graphs, dirs, length, *, match_length=None, include_features=True):
     """Optionally require measured data for a longer window to match ablation cohorts."""
     match_length = length if match_length is None else match_length
     if not 2 <= length <= match_length:
         raise ValueError("Require 2 <= length <= match_length")
-    order = walk_order(graphs)
-    walks = collections.defaultdict(list)
-    for key, (block, walk) in order.items():
-        walks[(key[0], dirs[key])].append(((block[1], walk), key))
-    calibration = {key for lst in walks.values() for _, key in sorted(lst)[:2]}
+    calibration = calibration_trials(graphs, dirs)
     data = []
     for gi, g in enumerate(graphs):
         key = (g["subject"], g["record"], g["trial"])
@@ -84,9 +88,11 @@ def build(graphs, dirs, length, *, match_length=None):
             continue
         events = {"GI": g["rise"], "transition": g["valleys"][5], "GT": g["valleys"][11]}
         data.append({"graph": gi, "subject": g["subject"], "trial_key": key,
-                     "X": window_features(fmg[idx[:, -length:]]), "y": label[ends], "t": ends, "events": events,
+                     "y": label[ends], "t": ends, "events": events,
                      "event_ends": {"GI": g["valleys"][1], "transition": g["valleys"][6], "GT": wins[-1][2]},
                      "transition_class": direction})
+        if include_features:
+            data[-1]["X"] = window_features(fmg[idx[:, -length:]])
     return data
 
 
