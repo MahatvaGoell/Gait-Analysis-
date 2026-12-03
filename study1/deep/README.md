@@ -70,3 +70,41 @@ was 17.86%, compared with 43.74% for M2 LDA. These results support keeping
 the current baselines, not a conclusion that deep models cannot improve.
 Further training choices should be compared on inner training folds,
 with transition precision and delay reported together with detection.
+
+## Training-only transition investigation
+
+`python -m study1.deep.tune_transitions --track cycle` and the same command
+with `--track tcn` tune LOSO models. Add `--protocol within-subject` for the
+secondary whole-trial protocol. These runs write new `deep_tuned_*` files;
+the original M3 benchmark is preserved.
+
+Within each outer LOSO fold, the first alphabetically eligible training
+participant is held out for inner validation using `common.evaluate.loso_splits`.
+Within-subject models use the first trial-grouped inner fold from the shared
+splitter. This is a single inner holdout, not full inner LOSO. Scaling, class
+frequencies, model choice and stopping use only the corresponding training
+and validation examples, never outer test labels.
+
+Three predeclared recipes compare the original architecture with full inverse
+class-frequency loss, a wider residual network with full inverse-frequency
+loss, and the residual network with square-root weighting. Learning rates are
+0.002, 0.001 and 0.002 respectively. Validation macro-F1 selects the recipe and
+epoch (up to 35, with patience 8 after at least 12 explored epochs). Batch size
+is 128, versus 512 in the first benchmark. The chosen recipe is retrained from
+scratch on the entire eligible outer training fold for the chosen epoch count,
+separately for seeds 11, 29 and 47.
+
+The cycle cohort remains 6,216 measured cycles, without duration as a CNN input.
+The 400 ms full-band TCN retains the 483,009 shared measured M2 endpoints,
+240 ms training subsampling, past-only windows, and no calibration walks.
+No order filter or forced 5-1-5 decoding is used. The residual TCN propagates
+the more recent half of each dilated convolution through a skip connection;
+its classification output still uses only past FMG.
+
+CSV histories record validation scores and training loss per epoch. Candidate
+tables and selected-fold records expose sample counts, validation/test
+participant identities and index hashes. New subject, seed and confusion
+tables are written only after every outer test example has a prediction.
+Because earlier experiments have already been inspected on this collection,
+the new comparison remains exploratory; independent-data confirmation is
+needed before claiming final model superiority.
