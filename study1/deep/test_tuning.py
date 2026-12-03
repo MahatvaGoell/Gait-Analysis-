@@ -26,6 +26,14 @@ class TuningTests(unittest.TestCase):
         self.assertFalse(set(train) & set(val))
         self.assertEqual(set(train) | set(val), set(outer))
 
+    def test_missing_validation_classes_are_not_silently_accepted(self):
+        people = np.repeat("A", 10)
+        trials = np.repeat([f"walk{i}" for i in range(5)], 2)
+        y = np.repeat([0, 1, 0, 1, 0], 2)
+        # Each five-fold validation chunk has only one whole trial and one class.
+        with self.assertRaises(ValueError):
+            inner_split(np.arange(10), people, trials, "within-subject", y)
+
     def test_residual_network_input_shapes(self):
         self.assertEqual(ResidualCycle(6)(torch.zeros(2, 100, 8)).shape, (2, 6))
         for n in (20, 30, 40):

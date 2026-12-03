@@ -86,13 +86,17 @@ def factory(track, candidate, classes):
     return (ResidualEndpoint if candidate.residual else CausalTCN)(classes)
 
 
-def inner_split(outer_train, people, trials, protocol):
+def inner_split(outer_train, people, trials, protocol, y=None):
     """Use only shared splitters; no outer test labels enter model selection."""
     if protocol == "LOSO":
-        _, train, val = next(loso_splits(people[outer_train]))
+        folds = loso_splits(people[outer_train])
     else:
-        _, train, val = next(within_subject_splits(people[outer_train], trials[outer_train]))
-    return outer_train[train], outer_train[val]
+        folds = within_subject_splits(people[outer_train], trials[outer_train])
+    for _, train, val in folds:
+        a, b = outer_train[train], outer_train[val]
+        if y is None or (set(y[a]) == set(y[b]) == set(y[outer_train])):
+            return a, b
+    raise ValueError("No shared inner split contains all outer-training classes")
 
 
 def index_hash(indices):
@@ -110,7 +114,7 @@ def predict(model, inputs, indices, mean, sd):
     return np.concatenate(pieces)
 
 
-def train(track, candidate, classes, x, y, seed, *, epochs, validation=None):
+def train(track, candidate, classes, x, y, seed, *, epochs, validation=None, batch_size=BATCH_SIZE):
     torch.manual_seed(seed)
     model = factory(track, candidate, classes)
     count = np.bincount(y, minlength=classes)
@@ -125,7 +129,7 @@ def train(track, candidate, classes, x, y, seed, *, epochs, validation=None):
     for epoch in range(1, epochs + 1):
         model.train()
         total, updates = 0.0, 0
-        for batch in torch.randperm(len(y)).split(BATCH_SIZE):
+        for batch in torch.randperm(len(y)).split(batch_size):
             optimizer.zero_grad(set_to_none=True)
             loss = loss_fn(model(xt[batch]), yt[batch])
             loss.backward()
@@ -157,7 +161,7 @@ def train(track, candidate, classes, x, y, seed, *, epochs, validation=None):
     return model.eval(), history, best_epoch
 
 
-def run(track, protocol):
+def run(track, protocol, batch_size=BATCH_SIZE):
     with (ROOT / "datasets/healthy_graphs.pkl").open("rb") as f:
         graphs = pickle.load(f)
     dirs, _ = directions(graphs)
@@ -178,7 +182,7 @@ def run(track, protocol):
         if not len(test):
             continue
         started = perf_counter()
-        inner_train, val = inner_split(outer_train, people, trials, protocol)
+        inner_train, val = inner_split(outer_train, people, trials, protocol, y)
         assert not np.intersect1d(inner_train, test).size and not np.intersect1d(val, test).size
         assert not np.intersect1d(inner_train, val).size
         inner_train = inner_train[allowed[inner_train]]
@@ -193,7 +197,7 @@ def run(track, protocol):
         logs = []
         for candidate in CANDIDATES:
             _, trace, best_epoch = train(track, candidate, len(labels), x, y[inner_train], 11,
-                                        epochs=MAX_EPOCHS, validation=(vx, y[val]))
+                                        epochs=MAX_EPOCHS, validation=(vx, y[val]), batch_size=batch_size)
             best = trace[best_epoch - 1]
             row = {"fold": name, **asdict(candidate), "best_epoch": best_epoch, **best}
             tuning.append(row)
@@ -205,7 +209,7 @@ def run(track, protocol):
         x = inputs[refit].astype(np.float32)
         mean, sd = normalize_training(x)
         x = (x - mean) / sd
-        choices.append({"fold": name, "candidate": chosen.name, "epochs": epochs,
+        choices.append({"fold": name, "candidate": chosen.name, "epochs": epochs, "batch_size": batch_size,
                         "inner_train_samples": len(inner_train), "inner_validation_samples": len(val),
                         "refit_samples": len(refit), "test_samples": len(test),
                         "validation_subjects": " ".join(sorted(set(people[val]))),
@@ -213,7 +217,8 @@ def run(track, protocol):
                         "inner_train_hash": index_hash(inner_train), "validation_hash": index_hash(val),
                         "test_hash": index_hash(test), "refit_hash": index_hash(refit)})
         for seed in SEEDS:
-            model, _, _ = train(track, chosen, len(labels), x, y[refit], seed, epochs=epochs)
+            model, _, _ = train(track, chosen, len(labels), x, y[refit], seed,
+                                epochs=epochs, batch_size=batch_size)
             assert (out[seed][test] < 0).all()
             out[seed][test] = predict(model, inputs, test, mean, sd)
         print(f"  {name}: chose {chosen.name}, {epochs} epochs ({perf_counter() - started:.1f}s)", flush=True)
@@ -224,7 +229,7 @@ def run(track, protocol):
     assert all((p >= 0).all() for p in out.values())
     config = {"track": track, "model": "CNN_tuned" if track == "cycle" else "TCN_tuned",
               "window_ms": "" if track == "cycle" else 400, "protocol": protocol,
-              "epochs": "inner_validation_selected"}
+              "epochs": "inner_validation_selected", "batch_size": batch_size}
     result = summarize(config, y, out, people, labels, data)
     for suffix, rows in (("summary", [result[0]]), ("seeds", result[1]),
                          ("per_subject", result[2]), ("confusion", result[3])):
@@ -236,12 +241,15 @@ def main():
     parser.add_argument("--track", choices=("cycle", "tcn"), required=True)
     parser.add_argument("--protocol", choices=("LOSO", "within-subject"), default="LOSO")
     parser.add_argument("--threads", type=int, default=3)
+    parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
     args = parser.parse_args()
+    if args.threads < 1 or args.batch_size < 1:
+        parser.error("Threads and batch size must be positive")
     torch.set_num_threads(args.threads)
     torch.set_num_interop_threads(1)
     torch.use_deterministic_algorithms(True)
     with threadpool_limits(limits=args.threads):
-        run(args.track, args.protocol)
+        run(args.track, args.protocol, args.batch_size)
 
 
 if __name__ == "__main__":

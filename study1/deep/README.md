@@ -81,7 +81,9 @@ the original M3 benchmark is preserved.
 Within each outer LOSO fold, the first alphabetically eligible training
 participant is held out for inner validation using `common.evaluate.loso_splits`.
 Within-subject models use the first trial-grouped inner fold from the shared
-splitter. This is a single inner holdout, not full inner LOSO. Scaling, class
+splitter with all outer-training classes represented on both sides. This
+eligibility check uses only outer-training labels, not scores. This is a single
+inner holdout, not full inner LOSO. Scaling, class
 frequencies, model choice and stopping use only the corresponding training
 and validation examples, never outer test labels.
 
@@ -90,7 +92,10 @@ class-frequency loss, a wider residual network with full inverse-frequency
 loss, and the residual network with square-root weighting. Learning rates are
 0.002, 0.001 and 0.002 respectively. Validation macro-F1 selects the recipe and
 epoch (up to 35, with patience 8 after at least 12 explored epochs). Batch size
-is 128, versus 512 in the first benchmark. The chosen recipe is retrained from
+is 128 for primary LOSO and cycle runs, versus 512 in the first benchmark.
+The secondary TCN trial-held-out sweep uses `--batch-size 512 --threads 1`
+to keep the CPU experiment budget practical; its first partial batch-128
+attempt was stopped before final results were aggregated. The chosen recipe is retrained from
 scratch on the entire eligible outer training fold for the chosen epoch count,
 separately for seeds 11, 29 and 47.
 
