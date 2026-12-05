@@ -1,6 +1,5 @@
 """Reconcile generated tuning records and create a baseline comparison table."""
 import argparse
-from collections import defaultdict
 import csv
 import pickle
 
@@ -132,6 +131,26 @@ def main():
     assert len(summaries) == 4
     write_csv(RESULTS / "deep_tuned_summary.csv", summaries)
     baseline = read("deep_summary")
+    # Check the extra SVM against the same cycle cohort, without using its
+    # results to select any neural-network configuration.
+    (svm,) = read("deep_svm_no_duration_summary")
+    svm_per = read("deep_svm_no_duration_per_subject")
+    svm_cm = read("deep_svm_no_duration_confusion")
+    cycle_labels = list(dict.fromkeys(r["true_class"] for r in svm_cm))
+    assert len(svm_per) == len({r["subject"] for r in svm_per}) == 8
+    assert int(svm["scored_windows"]) == 6216
+    for metric in ("balanced_accuracy", "macro_f1"):
+        vals = np.array([float(r[metric]) for r in svm_per])
+        assert abs(vals.mean() - float(svm[f"{metric}_mean"])) < .00501
+        assert abs(vals.std() - float(svm[f"{metric}_sd"])) < .00501
+    matrix = np.array([[int(r[c]) for c in cycle_labels] for r in svm_cm])
+    original = [r for r in read("deep_cycle_confusion")
+                if r["model"] == "SVM_matched" and r["protocol"] == "LOSO"]
+    np.testing.assert_array_equal(matrix.sum(axis=1),
+                                  [sum(int(r[c]) for c in cycle_labels) for r in original])
+    for i, label in enumerate(cycle_labels):
+        assert abs(100 * matrix[i, i] / matrix[i].sum() - float(svm[f"recall_{label}"])) < .00501
+    baseline.append(svm)
     comparison = []
     fields = ("balanced_accuracy_mean", "balanced_accuracy_sd", "macro_f1_mean", "macro_f1_sd",
               "recall_short_to_long", "recall_long_to_short",
@@ -149,6 +168,15 @@ def main():
                 for ref in read(f"realtime_m2_{model}_summary"):
                     if (ref["channel_set"], ref["window_ms"], ref["protocol"]) == (
                             "full_band", tuned["window_ms"], tuned["protocol"]):
+                        matrices = [r for r in read(f"realtime_m2_{model}_confusion")
+                                    if (r["channel_set"], r["window_ms"], r["protocol"]) ==
+                                    ("full_band", tuned["window_ms"], tuned["protocol"])]
+                        transition_labels = ("short_to_long", "long_to_short")
+                        predicted = sum(int(r[c]) for r in matrices for c in transition_labels)
+                        correct = sum(int(r[r["true_class"]]) for r in matrices
+                                      if r["true_class"] in transition_labels)
+                        ref["transition_window_precision_pct"] = (
+                            round(100 * correct / predicted, 2) if predicted else "")
                         comparison.append({"track": "tcn", "protocol": tuned["protocol"],
                                            "window_ms": tuned["window_ms"], "model": ref["model"],
                                            **{k: ref.get(k, "") for k in fields}})

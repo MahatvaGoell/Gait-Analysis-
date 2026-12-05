@@ -161,7 +161,7 @@ def train(track, candidate, classes, x, y, seed, *, epochs, validation=None, bat
     return model.eval(), history, best_epoch
 
 
-def run(track, protocol, batch_size=BATCH_SIZE):
+def run(track, protocol, batch_size=BATCH_SIZE, subject=None):
     with (ROOT / "datasets/healthy_graphs.pkl").open("rb") as f:
         graphs = pickle.load(f)
     dirs, _ = directions(graphs)
@@ -175,6 +175,10 @@ def run(track, protocol, batch_size=BATCH_SIZE):
         inputs = TrailingWindows(stream, ends, 40)
         labels = LABELS
     splits = list(loso_splits(people) if protocol == "LOSO" else within_subject_splits(people, trials))
+    if subject is not None:
+        if protocol != "within-subject" or subject not in set(people):
+            raise ValueError("Subject shards apply only to existing within-subject participants")
+        splits = [fold for fold in splits if str(fold[0]).split("#")[0] == subject]
     print(f"{track} {protocol}: {len(y)} samples; {dict(Counter(y))}", flush=True)
     out = {seed: np.full(len(y), -1, dtype=int) for seed in SEEDS}
     tuning, history, choices = [], [], []
@@ -223,9 +227,20 @@ def run(track, protocol, batch_size=BATCH_SIZE):
             out[seed][test] = predict(model, inputs, test, mean, sd)
         print(f"  {name}: chose {chosen.name}, {epochs} epochs ({perf_counter() - started:.1f}s)", flush=True)
         prefix = f"deep_tuned_{track}_{protocol.replace('-', '_').lower()}"
+        if subject is not None:
+            prefix += f"_part_{subject}"
         # Checkpoint only selection records; never report partial out-of-fold results as final.
         for suffix, records in (("tuning", tuning), ("history", history), ("choices", choices)):
             write_csv(RESULTS / f"{prefix}_{suffix}.csv", records)
+    if subject is not None:
+        mask = people == subject
+        assert all((p[mask] >= 0).all() and (p[~mask] == -1).all() for p in out.values())
+        cache = ROOT / "datasets" / "deep_tuning_cache"
+        cache.mkdir(exist_ok=True)
+        np.savez_compressed(cache / f"{track}_{subject}.npz",
+                            **{f"p{seed}": p[mask] for seed, p in out.items()},
+                            y=y[mask], signature=experiment_signature())
+        return
     assert all((p >= 0).all() for p in out.values())
     config = {"track": track, "model": "CNN_tuned" if track == "cycle" else "TCN_tuned",
               "window_ms": "" if track == "cycle" else 400, "protocol": protocol,
@@ -234,6 +249,15 @@ def run(track, protocol, batch_size=BATCH_SIZE):
     for suffix, rows in (("summary", [result[0]]), ("seeds", result[1]),
                          ("per_subject", result[2]), ("confusion", result[3])):
         write_csv(RESULTS / f"{prefix}_{suffix}.csv", rows)
+
+
+def experiment_signature():
+    digest = hashlib.sha256()
+    for path in (ROOT / "study1/deep/tune_transitions.py", ROOT / "study1/deep/models.py",
+                 ROOT / "common/labels.py", ROOT / "common/evaluate.py",
+                 ROOT / "datasets/healthy_graphs.pkl"):
+        digest.update(path.read_bytes())
+    return digest.hexdigest()
 
 
 def main():

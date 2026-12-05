@@ -78,6 +78,21 @@ with `--track tcn` tune LOSO models. Add `--protocol within-subject` for the
 secondary whole-trial protocol. These runs write new `deep_tuned_*` files;
 the original M3 benchmark is preserved.
 
+For the secondary TCN run, `python -m study1.deep.run_within_parallel` evaluates
+independent participants in four worker processes, with the fixed batch size
+512 and one compute thread per worker. It caches held-out predictions under
+the ignored `datasets/deep_tuning_cache/` directory, checks their label and
+experiment signatures, and reassembles all 40 folds before summarizing. The
+per-participant CSVs are intermediate records, not whole-cohort results.
+Run `python -m study1.deep.verify_tuning` after all four protocols finish to
+verify splits, inner selections, cohort support and seed aggregates and to
+write the consolidated summary and baseline comparison. The diagnosis script
+`python -m study1.deep.diagnose_transitions` separately records original
+transition confusion and effective optimizer-update counts.
+`python -m study1.deep.compare_cycle_svm` adds a fixed-setting matched LOSO
+SVM without duration, so the CNN comparison is not limited to the stronger
+SVM recipe that receives duration. Run it before the final verification.
+
 Within each outer LOSO fold, the first alphabetically eligible training
 participant is held out for inner validation using `common.evaluate.loso_splits`.
 Within-subject models use the first trial-grouped inner fold from the shared
