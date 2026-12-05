@@ -1,0 +1,5 @@
+track,model,window_ms,protocol,epochs,seeds,scored_subjects,scored_windows,scored_limb_trials,balanced_accuracy_mean,balanced_accuracy_sd,balanced_accuracy_seed_sd,macro_f1_mean,macro_f1_sd,macro_f1_seed_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT,recall_standing,false_switches_per_trial_median,transition_window_precision_pct,GI_detected_pct,GI_delay_median_ms,transition_detected_pct,transition_delay_median_ms,GT_detected_pct,GT_delay_median_ms,batch_size
+cycle,CNN_tuned,,LOSO,inner_validation_selected,3,8,6216,,56.09,6.96,0.88,48.09,7.91,0.99,89.86,44.11,52.47,38.08,28.29,86.86,,,,,,,,,,
+cycle,CNN_tuned,,within-subject,inner_validation_selected,3,8,6216,,70.41,6.71,0.57,69.19,7.58,0.66,91.44,86.38,87.04,41.37,30.38,90.74,,,,,,,,,,
+tcn,TCN_tuned,400,LOSO,inner_validation_selected,3,8,483009,562,30.46,5.35,0.55,28.59,4.46,0.92,26.76,34.28,54.07,7.73,8.22,28.22,57.05,51.67,5.35,81.08,300.0,30.9,283.33,69.4,328.33,
+tcn,TCN_tuned,400,within-subject,inner_validation_selected,3,8,483009,562,48.92,1.75,0.7,48.59,1.9,0.83,38.36,87.29,89.72,4.85,3.12,35.84,84.35,17.67,15.22,94.96,320.0,22.42,528.33,88.55,223.33,512

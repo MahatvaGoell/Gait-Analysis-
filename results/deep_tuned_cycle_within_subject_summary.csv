@@ -1,0 +1,2 @@
+track,model,window_ms,protocol,epochs,seeds,scored_subjects,scored_windows,scored_limb_trials,balanced_accuracy_mean,balanced_accuracy_sd,balanced_accuracy_seed_sd,macro_f1_mean,macro_f1_sd,macro_f1_seed_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT
+cycle,CNN_tuned,,within-subject,inner_validation_selected,3,8,6216,,70.41,6.71,0.57,69.19,7.58,0.66,91.44,86.38,87.04,41.37,30.38,90.74

@@ -128,3 +128,41 @@ tables are written only after every outer test example has a prediction.
 Because earlier experiments have already been inspected on this collection,
 the new comparison remains exploratory; independent-data confirmation is
 needed before claiming final model superiority.
+
+### Verified follow-up findings
+
+All four protocols completed with three seeds and the same baseline cohorts.
+Balanced accuracy (mean over subjects and seeds) changed as follows:
+
+| Track / protocol | Original | Inner-validation tuned | Matched baseline |
+|---|---:|---:|---:|
+| Cycle CNN / LOSO | 53.31% | 56.09% | SVM with duration 57.03% |
+| Cycle CNN / within subject | 39.61% | 70.41% | SVM 79.06% |
+| 400 ms TCN / LOSO | 28.09% | 30.46% | LDA 32.24%; compact HGB 36.29% |
+| 400 ms TCN / within subject | 17.86% | 48.92% | LDA 43.74% |
+
+The duration-free LOSO SVM scored 55.62% BA and 51.78% macro-F1, versus
+56.09% and 48.09% for the tuned CNN. The CNN therefore does not establish an
+overall win despite slightly higher BA on that comparison. LOSO transition
+recall improved from 6.32%/2.46% to 38.08%/28.29% for short-to-long/long-to-short.
+Other class errors increased, and aggregate macro-F1 fell from 49.77% to 48.09%.
+
+The original 400 ms TCN never predicted either transition class. The tuned
+model detected 30.90% of reference transitions under LOSO, with mean
+detected-only median delay 283.33 ms, but directional transition-window
+precision was only 5.35%. Its median excess switches averaged 51.67 across
+seeds. The secondary TCN reached 22.42% transition detection and 15.22%
+window precision, with mean detected-only median delay 528.33 ms. These
+results do not demonstrate a reliable live transition detector.
+
+The training audit found only 15–30 optimizer updates for the original
+within-subject CNN and 48–88 for the original within-subject TCN. Sparse
+updates, rare transition classes and the narrow original TCN bottleneck
+motivated the candidate grid. Because architecture, loss and training
+budgets changed together, the results do not isolate a single causal
+explanation. No test-label-based changes were made after the grid ran.
+
+`deep_tuned_comparison.csv` contains the original, tuned and baseline
+comparisons; `deep_tuned_summary.csv` contains the four tuned results.
+Per-seed, per-subject and confusion records accompany inner-validation
+histories, choices and index-hash audits. Direction labels remain provisional.

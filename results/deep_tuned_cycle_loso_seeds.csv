@@ -1,0 +1,4 @@
+track,model,window_ms,protocol,epochs,seed,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd
+cycle,CNN_tuned,,LOSO,inner_validation_selected,11,55.20750414792587,6.313892098024822,47.57133195406958,7.067104042591065
+cycle,CNN_tuned,,LOSO,inner_validation_selected,29,57.290741502988354,7.151403770988595,49.47673421339748,8.515113721768092
+cycle,CNN_tuned,,LOSO,inner_validation_selected,47,55.780518347341975,8.380962383529862,47.216833765219874,9.672495989206652

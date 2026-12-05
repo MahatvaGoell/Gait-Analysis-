@@ -1,0 +1,7 @@
+track,model,window_ms,protocol,epochs,seed,true_class,GI,short,long,short_to_long,long_to_short,GT
+cycle,SVM_matched_no_duration,,LOSO,,0,GI,437,14,28,0,0,27
+cycle,SVM_matched_no_duration,,LOSO,,0,short,79,1366,390,133,66,286
+cycle,SVM_matched_no_duration,,LOSO,,0,long,105,245,1608,135,218,40
+cycle,SVM_matched_no_duration,,LOSO,,0,short_to_long,10,95,77,47,12,12
+cycle,SVM_matched_no_duration,,LOSO,,0,long_to_short,11,64,116,10,54,16
+cycle,SVM_matched_no_duration,,LOSO,,0,GT,10,30,28,2,2,443

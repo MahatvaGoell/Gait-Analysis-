@@ -1,0 +1,2 @@
+track,model,window_ms,protocol,epochs,seed,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd
+cycle,SVM_matched_no_duration,,LOSO,,0,55.62416471297105,8.376329592901323,51.776102422993226,8.46845419656537

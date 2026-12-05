@@ -1,0 +1,13 @@
+track,model,seed,direction,true_transition_examples,predicted_direction_examples,correct_direction_examples,recall_pct,predicted_as_GI,predicted_as_short,predicted_as_long,predicted_as_short_to_long,predicted_as_long_to_short,predicted_as_GT,predicted_as_standing
+cycle,CNN,11,short_to_long,253,165,15,5.928853754940712,14,139,79,15,0,6,
+cycle,CNN,11,long_to_short,271,23,2,0.7380073800738007,11,100,151,0,2,7,
+cycle,CNN,29,short_to_long,253,203,23,9.090909090909092,14,128,77,23,0,11,
+cycle,CNN,29,long_to_short,271,81,5,1.845018450184502,5,96,147,4,5,14,
+cycle,CNN,47,short_to_long,253,89,10,3.952569169960474,6,128,95,10,1,13,
+cycle,CNN,47,long_to_short,271,54,13,4.797047970479705,6,75,152,1,13,24,
+tcn,TCN,11,short_to_long,16904,0,0,0.0,1033,8995,6006,0,0,594,276
+tcn,TCN,11,long_to_short,16614,0,0,0.0,289,7113,8902,0,0,221,89
+tcn,TCN,29,short_to_long,16904,0,0,0.0,934,7922,6555,0,0,811,682
+tcn,TCN,29,long_to_short,16614,0,0,0.0,488,6063,9488,0,0,406,169
+tcn,TCN,47,short_to_long,16904,0,0,0.0,449,8052,7053,0,0,369,981
+tcn,TCN,47,long_to_short,16614,0,0,0.0,303,6141,9680,0,0,156,334
