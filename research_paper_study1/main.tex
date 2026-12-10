@@ -1,0 +1,235 @@
+\documentclass[conference,a4paper,10pt]{IEEEtran}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,booktabs,graphicx,array,url}
+\usepackage[hidelinks]{hyperref}
+\usepackage{flushend}
+\graphicspath{{images/}}
+\setlength{\emergencystretch}{1.5em}
+% Main-body measurements from the supplied IEEE A4 Word template.
+\setlength{\textwidth}{504.6bp}
+\setlength{\textheight}{715.9bp}
+\setlength{\columnsep}{18bp}
+\setlength{\oddsidemargin}{\dimexpr45.35bp-1in\relax}
+\setlength{\evensidemargin}{\oddsidemargin}
+\setlength{\topmargin}{\dimexpr54bp-1in-\headheight-\headsep\relax}
+\pagestyle{empty}
+\raggedbottom
+% Count actual shipped pages, not source-page estimates. Keep the requested
+% four-page length without manual page breaks or vertical-space padding.
+\newcounter{manuscriptpages}
+\AddToHook{shipout/after}{\stepcounter{manuscriptpages}}
+\AddToHook{enddocument/afterlastpage}{%
+  \ifnum\value{manuscriptpages}=4\relax\else
+    \PackageError{manuscript-length}{Expected 4 pages; compiled \arabic{manuscriptpages} pages}{Revise substantive content while retaining the template dimensions.}%
+  \fi}
+
+\begin{document}
+\title{A CoP-Informed Framework for FMG-Based Gait Activity Recognition}
+\author{
+\IEEEauthorblockN{Ojaswi Singh}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
+\textit{Amity School of Engineering and Technology}\\
+Amity University, Noida, India\\
+ojaswis2228@gmail.com}
+\and
+\IEEEauthorblockN{Mahatva Goel}
+\IEEEauthorblockA{\textit{Dept. of Computer Science and Engineering}\\
+\textit{Amity School of Engineering and Technology}\\
+Amity University, Noida, India\\
+goelmahatva@gmail.com}
+}
+\maketitle
+\thispagestyle{empty}
+
+\begin{abstract}
+Recognition of walking initiation, termination, step-length conditions, and transitions provides contextual information for wearable assistive-device interfaces. This paper presents a classification framework based on a single eight-channel thigh force-myography band. Pressure-insole center-of-pressure (CoP) and vertical ground-reaction-force recordings support reference labeling without entering the classifier input. Alignment on a 100 Hz timeline connects quality-aware cycle representations with causal windows for continuous recognition. CoP-derived boundaries define repeated walking intervals while preserving uncertainty in movement onset and terminal events. Feature-based classifiers provide interpretable comparators for compact convolutional and temporal convolutional networks. Participant-grouped evaluation separates unseen-person generalization from recognition of unseen trials of known people. Classification measures characterize activity discrimination; matched-event timing and duration measures characterize temporal localization. The framework specifies data-provenance controls, leakage-resistant comparison and reproducible evaluation without treating protocol-derived boundaries as independently validated gait events.
+\end{abstract}
+
+\begin{IEEEkeywords}
+force myography, gait activity recognition, step length, gait initiation, gait termination, temporal segmentation
+\end{IEEEkeywords}
+
+\section{Introduction}
+Wearable recognition of walking activities can provide contextual information for assistive-device interfaces. The recognition target must be defined carefully: identifying support phases within a stride differs from identifying initiation, termination, or a change in step-length condition. Force myography (FMG) records mechanically induced pressure variations associated with muscle activity, whereas surface electromyography (sEMG) records electrical activity. These modalities require different preprocessing assumptions and validation.
+
+FMG-based gait-phase detection has been demonstrated using an ankle band and linear discriminant analysis (LDA) with supervisory event rules~\cite{jiang2018}. Thigh-FMG recordings have also been investigated across level, ramp, and stair locomotion~\cite{godiyal2019}. An author-maintained research summary describes short/long step recognition from thigh FMG~\cite{bajpai_projects}. These studies establish a foundation for activity recognition rather than a claim that FMG gait classification itself is new.
+
+In related sEMG research, Reddy \emph{et al.} combined time-domain descriptors with a CNN--LSTM model to classify four within-cycle support phases~\cite{reddy2026}. The modality, target labels and experimental setting differ from the present problem, so performance numbers from that work are not directly comparable to an FMG seven-activity task.
+
+The activity taxonomy comprises gait initiation (GI), gait termination (GT), normal-step walking, short-step walking, long-step walking, short-to-long transition, and long-to-short transition. The research question is whether one eight-channel thigh band can recognize these activities in recordings from trials or participants excluded from model development. Center-of-pressure (CoP) and vertical ground-reaction-force (vGRF) recordings supply reference information, not regression targets or classifier features.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{example_sub08_sir1_trial01_left.png}
+\caption{CoP-informed segmentation of Sub08\_H, sir\_1, Trial 01, left limb. Eight FMG channels, CoP and vGRF retain the original 100 Hz timeline with display gains and offsets. Dashed boundaries delimit QS, GI, SSSW, SLT, SSLW and GT; S1--S5 and L1--L5 denote five repeated intervals separated by transition T. Solid/pale traces distinguish source-grid/estimated samples. Cuts are signal-derived references, not independently validated events or model predictions.}
+\label{fig:segmentation_example}
+\end{figure*}
+
+\section{Materials and Data Processing}
+\subsection{Recording Structure and Cohort Definition}
+The framework accepts overground walking recordings organized by participant, physical trial, and limb. Bilateral FMG files contain time, triggers, and eight channels per thigh band. Corresponding left and right insole files contain time, triggers, CoP, and vGRF. Intervals with missing or unpaired triggers require source review rather than automatic treatment as complete protocol trials.
+
+Participants, acquisition contexts, physical trials, limbs and derived examples form distinct sampling levels. Repeated cycles and overlapping windows are not independent participants. Eligibility depends on documented targets, source quality and physical-trial grouping; exclusions remain traceable to the original recording.
+% Obtain demographics, hardware, original acquisition rates, consent and ethics
+% information from the data owner. Do not borrow facts from another paper.
+
+\subsection{Synchronization and Signal Quality}
+The implemented processing workflow uses triggers and recording-specific alignment reports to export FMG and insole signals on a 100 Hz timeline. This rate describes the analysis grid rather than the original acquisition frequency. Source-grid values and estimated-value flags are retained. Visualization offsets and gains are not physical calibration or model-input normalization.
+
+Conservative interpolation fills bounded short gaps, checked against blocked observed-data holdouts. Model-completed views compare cross-sensor ridge estimates with temporal interpolation and use same-subject donor intervals for absent streams. Reconstructions retain estimate flags. Future-assisted completion is noncausal; a real-time pathway requires past-only processing. Learned completion must be fitted within each training partition.
+
+\subsection{Trial-Level Quality Control and Scaling}
+Each recording requires timestamp, duplicate-sample, alignment, missing-run, clipping and unresponsive-channel checks. Flat traces may indicate dropout rather than quiet standing. Channel agreement, source flags and exclusion reasons inform quality decisions. Display smoothing or flat-valley fitting neither establishes physiological events nor replaces measured training samples.
+
+For channel $c$, a robust scaling option is
+\begin{equation}
+z_{t,c}=\frac{x_{t,c}-m_c}{q_c+\epsilon},
+\end{equation}
+where $m_c$ and $q_c$ are the training-set median and interquartile range, and $\epsilon>0$ prevents division by zero. Validation and testing use fixed training statistics. Nearly constant channels are flagged; whole-test-trial normalization is excluded because it uses future samples.
+
+\subsection{CoP-Informed Reference Segmentation}
+Figure~\ref{fig:segmentation_example} illustrates left-limb reference sectioning. Local signal processing and event-selection heuristics derive valley and peak candidates from each limb's CoP. Load evidence helps distinguish standing shifts and terminal events. An additional detector cross-checks candidates where available; disagreements and weak or estimated evidence receive review flags. These boundaries are candidates, not independently verified contact or toe-off measurements.
+
+Let $r$ denote movement onset, $v_0,\ldots,v_{11}$ the selected ordered CoP boundaries, and $T$ the recording endpoint. The graph-section convention is
+\begin{align}
+\mathrm{QS}&:[0,r), &\mathrm{GI}&:[r,v_0),\nonumber\\
+\mathrm{SSSW}&:[v_0,v_5), &\mathrm{SLT}&:[v_5,v_6),\label{eq:cuts}\\
+\mathrm{SSLW}&:[v_6,v_{11}), &\mathrm{GT}&:[v_{11},T].\nonumber
+\end{align}
+SSSW and SSLW each contain five same-limb intervals, and SLT contains one transition interval. Closing movements after $v_{11}$ remain in the GT graph section. The transition position follows the protocol count; the count does not directly measure a spatial change in step length. Insufficient evidence leaves an interval unresolved rather than forcing a layout.
+
+Stored stance samples extend from a CoP valley to the following selected peak and are shorter than a complete valley-to-next-valley cycle. A cycle here denotes a same-limb interval rather than an alternating footstep. The distinction is preserved in the model representations.
+
+Trial-specific review compares candidates with CoP, load and FMG changes. Protocol counts cannot justify unsupported boundaries. Ambiguous events retain uncertainty intervals and review flags. Independent review quantifies timing and count disagreement; disputed boundaries are excluded or reported separately rather than treated as exact ground truth.
+% The user selected Sub08_H / sir_1 / Trial 01 / left for Fig. 1.
+% Its source image is copied unchanged; the earlier right-limb asset is unused.
+
+\subsection{Activity Targets}
+The six graph sections in (\ref{eq:cuts}) and the seven activity targets serve different purposes. Transition direction is a protocol attribute, not a label inferred from CoP amplitude alone. Normal walking is a separate condition and cannot be constructed from intermediate signal amplitudes. Quiet standing supplies background examples or an input to a separately evaluated activity gate. Long steps describe a step-length condition, not necessarily faster walking.
+% Resolve GI extent, GT endpoint, normal-condition coverage and directional
+% protocol labels using verified study information in REVIEW_CHECKLIST.md.
+
+\section{Classification Framework}
+Figure~\ref{fig:workflow} separates FMG predictor inputs from insole-derived reference supervision. The grouped split precedes learned scaling and model selection; reference signals are not inference inputs.
+
+\begin{figure}[t]
+\centering
+\begingroup
+\setlength{\unitlength}{1pt}
+\footnotesize
+\begin{picture}(234,162)
+\linethickness{0.5pt}
+\put(0,138){\framebox(108,24){\shortstack{8-channel FMG\\recordings}}}
+\put(126,138){\framebox(108,24){\shortstack{Insole recordings\\CoP and vGRF}}}
+\put(54,138){\vector(0,-1){10}}
+\put(180,138){\vector(0,-1){10}}
+\put(0,104){\framebox(234,24){\shortstack{100 Hz alignment and quality control\\Participant-grouped train / test split}}}
+\put(54,104){\vector(0,-1){10}}
+\put(180,104){\vector(0,-1){10}}
+\put(0,68){\framebox(108,26){\shortstack{FMG-only inputs\\Cycles / causal windows}}}
+\put(126,68){\framebox(108,26){\shortstack{Reference labels\\CoP events + protocol}}}
+\put(54,68){\vector(0,-1){10}}
+\put(0,32){\framebox(108,26){\shortstack{Training-only scaling\\LDA / RF / CNN / TCN}}}
+% Dashed supervision link: reference labels -> training, not predictor inputs.
+\multiput(126,81)(-4,0){3}{\line(-1,0){2}}
+\multiput(117,79)(0,-5){7}{\line(0,-1){2}}
+\put(117,45){\vector(-1,0){9}}
+\put(54,32){\vector(0,-1){10}}
+\put(180,68){\vector(0,-1){46}}
+\put(0,0){\framebox(234,22){\shortstack{Held-out FMG predictions vs reference\\Class metrics and temporal errors}}}
+\end{picture}
+\endgroup
+\caption{Recognition-framework data flow. Solid arrows show signal processing and evaluation; the dashed link supplies training labels only. CoP and vGRF do not enter the FMG classifier. Evaluation compares held-out predictions with reference labels.}
+\label{fig:workflow}
+\end{figure}
+
+\subsection{Cycle and Continuous Representations}
+The cycle representation spans one selected CoP valley to the next in continuous FMG. Resampling to 100 normalized time points defines $X\in\mathbb{R}^{100\times8}$, with original duration retained separately. GI and GT are event examples with their own boundaries. Time normalization does not imply a fixed one-second cycle.
+
+The continuous representation uses trailing windows of 200 or 300 ms, advanced every 20 ms. These correspond to 20 or 30 samples and a two-sample stride on the 100 Hz grid. The target is the activity at the window endpoint. Causal processing restricts the input to current and earlier samples; disconnected fragments do not form a continuous window across missing data.
+
+Training-only scaling prevents the held-out participant from influencing normalization. A measured-data analysis requires reliable FMG and reference-label sources, including the CoP supporting the boundaries. Reconstructed-data analysis is a separate sensitivity comparison with explicit coverage. File names, participant identifiers, cycle position, elapsed trial time, CoP and vGRF are excluded from predictor features.
+
+\subsection{Feature-Based Classifiers}
+The feature vector includes mean, standard deviation, root mean square, 10th--90th percentile range, mean absolute successive difference and linear slope for each FMG channel, producing 48 features. Shrinkage LDA and random forest provide baseline classifiers; a support vector machine is an additional comparison. A majority-class classifier defines a minimum reference. Cycle duration is an optional feature requiring no-duration and duration-only comparisons because completed-cycle duration is unavailable to a short causal window.
+
+\subsection{Temporal Architectures and Optimization}
+The completed-cycle convolutional neural network (CNN) uses the layers in Table~\ref{tab:models}, nonlinear activations, dropout, global average pooling and a class-output layer. It assumes reference boundaries rather than detecting online events independently.
+
+The temporal convolutional network (TCN) has four single-convolution stages with kernel size 3 and 32/32/64/64 filters. Dilations in Table~\ref{tab:models} give a 31-sample receptive field. Past-side padding preserves causality; the final time point supplies the output. Context changes require validation of recognition and delay.
+
+\begin{table}[t]
+\caption{Classifier architectures and optimization configuration.}
+\label{tab:models}
+\centering\footnotesize
+\begin{tabular}{@{}p{0.29\columnwidth}p{0.65\columnwidth}@{}}
+\toprule
+Component & Configuration\\\midrule
+Feature models & Shrinkage LDA; 300-tree random forest; optional SVM\\
+Cycle CNN & $100\times8$ input; Conv1D 32/64/64; kernels 5/5/3; global average pooling\\
+Continuous TCN & $(20\text{ or }30)\times8$ input; causal dilation 1/2/4/8\\
+Objective & Class-weighted cross entropy\\
+Optimization & Adam; learning rate $10^{-3}$; batch size 32\\
+Stopping rule & Maximum 100 epochs; validation patience 10 epochs\\
+Repeatability & Three fixed seeds; saved configurations and checkpoints\\\bottomrule
+\end{tabular}
+\end{table}
+
+Training labels determine class weights; grouped validation selects settings and stopping points. Augmentation is training-only. The software specification uses NumPy/pandas and SciPy for preparation, scikit-learn for feature models, PyTorch for neural models, and Matplotlib for evaluation. Segmentation rendering additionally uses Pillow.
+
+The weighted classification objective for $B$ training examples is
+\begin{equation}
+\mathcal{L}=-\frac{1}{B}\sum_{i=1}^{B}w_{y_i}\log p_{i,y_i},
+\end{equation}
+where $p_{i,y_i}$ is the probability assigned to the reference class and $w_{y_i}$ its training-derived weight. Weighting does not change the test distribution. Class support exposes rare transitions; checkpoint selection uses validation macro-F1, not test scores. Seeds, folds, scaling statistics and label-map versions accompany each model.
+
+\section{Evaluation Measures and Protocol}
+\subsection{Participant and Trial Grouping}
+Leave-one-subject-out evaluation excludes all recordings and both limbs of one participant per outer fold. Grouped inner validation selects model and preprocessing settings; refitting uses only outer training data. Grouped splitting and training-only preprocessing address leakage~\cite{sklearn_cv,sklearn_pitfalls}, while nested selection separates optimization from final testing~\cite{sklearn_nested}.
+
+A secondary within-subject protocol holds out physical trials, keeping paired limbs, overlapping windows and acquisition contexts together. Per-fold class support and excluded-data coverage are necessary for interpretation. Independent participant count, rather than the number of overlapping windows, determines the strength of an unseen-person generalization claim.
+
+An audit record links each prediction to its source trial, limb, time interval, reference-label version and outer fold. Retained checkpoints and participant-level outputs accompany model settings and preprocessing parameters. Coverage denominators include eligible recordings before exclusions, separating measured, estimated and unresolved cases. Absent test classes are identified explicitly rather than assigned artificial scores.
+
+\subsection{Classification and Temporal Localization}
+Macro-F1 defines the model-selection measure. Balanced accuracy, per-class precision, recall and F1, confusion matrices, and participant-level summaries characterize activity discrimination. Subject-level mean and standard deviation complement individual scores. Boundary-crossing windows and background activity belong in the full continuous evaluation rather than being silently discarded.
+
+Consecutive same-class predictions define activity sections. Temporal overlap, onset delay, missed events, false switches per trial and false detections during standing characterize localization. Event comparisons require one-to-one matching within a predeclared tolerance. Causal stabilization or unknown-score rejection requires validation-selected settings and explicit delay and coverage measurements. Predicted sequences are not forced into a 5--1--5 pattern.
+
+End-to-end processing latency includes preprocessing and inference on the execution hardware. Its 95th percentile is compared against the 20 ms update interval. Processing time differs from recognition delay, and a softmax score is not automatically a calibrated probability.
+
+\subsection{Controlled Comparisons and Robustness}
+The comparison isolates input representation from model complexity. Feature classifiers and the CNN receive the same eligible cycle examples, while continuous baselines and the TCN receive the same trailing windows. Separate comparisons test 200 versus 300 ms context, robust versus conventional training-only scaling, and measured-only versus explicitly reconstructed inputs. Changing one factor at a time makes the source of an apparent gain interpretable.
+
+Channel-dropout sensitivity is evaluated without relabeling missing signals as measurements. Duration-only and FMG-only cycle analyses test whether temporal length, rather than muscle-pressure structure, explains discrimination. Participant-level paired differences summarize model comparisons; overlapping windows are not independent replicates. Performance near transitions is reported separately from steady walking, since averaging both can conceal delayed switching.
+
+\subsection{Root Mean Square Error and Correlation Coefficient}
+Root mean square error (RMSE) and Pearson's correlation coefficient (CC) characterize paired numerical predictions rather than nominal class identifiers. Ground-reaction-force estimation, for example, compares predicted and measured force waveforms using these measures~\cite{scheltinga2022}. That regression target differs from the seven activity labels.
+
+For a numerical temporal endpoint derived from matched activity sections, let $d_i$ and $\hat d_i$ denote the reference and predicted durations of pair $i$. The corresponding measures are
+\begin{equation}
+\mathrm{RMSE}_{d}=\sqrt{\frac{1}{N}\sum_{i=1}^{N}(\hat d_i-d_i)^2},
+\end{equation}
+\begin{equation}
+\mathrm{CC}_{d}=
+\frac{\sum_i(d_i-\bar d)(\hat d_i-\bar{\hat d})}
+{\sqrt{\sum_i(d_i-\bar d)^2\sum_i(\hat d_i-\bar{\hat d})^2}}.
+\end{equation}
+RMSE has the unit of the duration measurement; CC is dimensionless and undefined for constant or insufficient paired observations. The numerical endpoint, units and matching rule must be fixed before these measures are applied. Per-class duration analysis avoids conflating different activity lengths. Unmatched sections and missed events remain separately accounted for. RMSE or CC of arbitrary class numbers is not a classification metric, and duration correlation does not replace correct labels or accurate onset localization.
+% Confirm the guide's intended numerical endpoint before reporting RMSE/CC.
+% Model scores may be entered only from saved predictions and evaluation records.
+
+\section{Discussion}
+Signal provenance and reference quality affect interpretation of FMG recognition. CoP-based boundary detection supplies event candidates that require comparison with independent annotations. Agreement with a protocol count or a second detector does not substitute for such validation.
+
+The mapping from positional graph sections to short/long conditions depends on the protocol rather than a direct spatial step-length measurement. A same-limb CoP interval is not a contralateral footstep. Missing streams and alignment limitations can reduce coverage and introduce selection bias, making participant- and class-specific exclusions important.
+
+Cycle benchmarks receive reference boundaries unavailable to the continuous recognizer. Amputee transfer requires a fixed healthy-trained model with adaptation separated from testing; small cohorts support exploratory rather than population-level interpretation. Classification performance alone establishes neither controller safety nor clinical benefit.
+
+\section{Conclusion}
+The framework connects CoP-informed reference labeling with FMG-only recognition of gait initiation, termination, step-length conditions and transitions. Complete-cycle and causal-window representations provide complementary views of the recognition problem. Participant-grouped evaluation, explicit data-quality coverage, class-discrimination measures and numerical timing analysis define the evidence required to assess this approach for assistive-device research. The distinction between reference sectioning and independent activity prediction is central to interpreting recognition performance and its potential assistive-device relevance.
+% Enter verified affiliations, ethics, acknowledgments, funding and availability
+% statements using REVIEW_CHECKLIST.md; no missing facts are assumed.
+
+\input{references}
+\end{document}
