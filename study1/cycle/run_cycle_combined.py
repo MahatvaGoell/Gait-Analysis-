@@ -44,6 +44,7 @@ Run:  python -m study1.cycle.run_cycle_combined   ->  results/cycle_combined_*.c
 """
 from __future__ import annotations
 
+import argparse
 import collections
 import csv
 import pickle
@@ -145,6 +146,14 @@ def build(graphs: list[dict], dirs: dict) -> list[dict]:
     return rows
 
 
+# Set from --train-on in __main__. "measured" trains on every measured window of the training
+# fold, calibration walks included; "scored_only" withholds the calibration walks from training
+# as well as from scoring, which is the deep track's rule and makes the letter's claim that the
+# calibration walks are unlabelled literally true. Both are reported so the choice is visible.
+TRAIN_ON = "measured"
+PREFIX = "cycle_combined"
+
+
 def summarise(config, model_name, protocol, y, pred, subjects, scored):
     """Mean +- SD over subjects, pooled per-class recall, and the confusion matrix (AGENTS.md)."""
     per = {s: scores(y[scored & (subjects == s)], pred[scored & (subjects == s)], CLASSES)
@@ -152,19 +161,19 @@ def summarise(config, model_name, protocol, y, pred, subjects, scored):
     ba = np.array([v["balanced_accuracy"] for v in per.values()])
     f1 = np.array([v["macro_f1"] for v in per.values()])
     pooled = scores(y[scored], pred[scored], CLASSES)
-    row = {"config": config, "model": model_name, "protocol": protocol,
+    row = {"config": config, "model": model_name, "protocol": protocol, "train_on": TRAIN_ON,
            "balanced_accuracy_mean": round(ba.mean() * 100, 1), "balanced_accuracy_sd": round(ba.std() * 100, 1),
            "macro_f1_mean": round(f1.mean() * 100, 1), "macro_f1_sd": round(f1.std() * 100, 1),
            **{k: round(v * 100, 1) for k, v in pooled.items() if k.startswith("recall_")}}
 
     tag = f"{config}_{model_name}_{protocol}".replace("+", "plus_").replace(" ", "_")
-    with (RESULTS / f"cycle_combined_{tag}_per_subject.csv").open("w", newline="") as fh:
+    with (RESULTS / f"{PREFIX}_{tag}_per_subject.csv").open("w", newline="") as fh:
         w = csv.writer(fh, lineterminator="\n")
         w.writerow(["subject", "balanced_accuracy", "macro_f1"] + [f"recall_{c}" for c in CLASSES])
         for s, v in per.items():
             w.writerow([s, round(v["balanced_accuracy"] * 100, 1), round(v["macro_f1"] * 100, 1)] +
                        [round(v[f"recall_{c}"] * 100, 1) for c in CLASSES])
-    np.savetxt(RESULTS / f"cycle_combined_{tag}_confusion.csv", confusion(y[scored], pred[scored], CLASSES),
+    np.savetxt(RESULTS / f"{PREFIX}_{tag}_confusion.csv", confusion(y[scored], pred[scored], CLASSES),
                fmt="%d", delimiter=",", header=",".join(CLASSES))
 
     print(f"{config:26s} {model_name:9s} {protocol:15s} "
@@ -175,6 +184,12 @@ def summarise(config, model_name, protocol, y, pred, subjects, scored):
 
 
 if __name__ == "__main__":
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--train-on", choices=("measured", "scored_only"), default="measured",
+                    help="which windows of a training fold are labelled training data")
+    args = ap.parse_args()
+    TRAIN_ON = args.train_on
+    PREFIX = "cycle_combined" if TRAIN_ON == "measured" else f"cycle_combined_{TRAIN_ON}"
     RESULTS.mkdir(exist_ok=True)
     with (ROOT / "datasets" / "healthy_graphs.pkl").open("rb") as fh:
         graphs = pickle.load(fh)
@@ -212,7 +227,9 @@ if __name__ == "__main__":
 
     # Scored set: measured windows that are not part of a calibration walk.
     scored = measured & ~is_cal
-    print(f"{measured.sum()} measured windows of {len(y)}; {(measured & is_cal).sum()} in calibration walks "
+    trainable = measured if TRAIN_ON == "measured" else scored
+    print(f"training on {trainable.sum()} windows ({TRAIN_ON}). "
+          f"{measured.sum()} measured windows of {len(y)}; {(measured & is_cal).sum()} in calibration walks "
           f"(never scored); {scored.sum()} scored. Scored windows per class:",
           {c: int(((y == c) & scored).sum()) for c in CLASSES}, flush=True)
 
@@ -240,7 +257,7 @@ if __name__ == "__main__":
                 pred = np.empty(len(y), dtype=object)
                 proba = np.zeros((len(y), len(CLASSES)))
                 for _, train, test in splits:
-                    train = train[measured[train]]            # train on measured windows only
+                    train = train[trainable[train]]           # see TRAIN_ON
                     model = MODELS[model_name]()
                     model.fit(X[train], y[train])
                     pred[test] = model.predict(X[test])
@@ -261,8 +278,8 @@ if __name__ == "__main__":
             pred[m] = order_filter(proba[m], measured[m])
         summary.append(summarise("+calibration+history+order", model_name, "LOSO", y, pred, subjects, scored))
 
-    with (RESULTS / "cycle_combined_summary.csv").open("w", newline="") as fh:
+    with (RESULTS / f"{PREFIX}_summary.csv").open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(summary[0]), lineterminator="\n")
         w.writeheader()
         w.writerows(summary)
-    print(f"\nwrote {RESULTS / 'cycle_combined_summary.csv'}")
+    print(f"\nwrote {RESULTS / (PREFIX + '_summary.csv')}")

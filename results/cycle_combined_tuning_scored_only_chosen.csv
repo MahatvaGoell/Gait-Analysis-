@@ -1,0 +1,9 @@
+held_out,train_on,learning_rate,max_depth,inner_balanced_accuracy
+Sub01_H,scored_only,0.03,3,73.3
+Sub02_H,scored_only,0.03,3,74.0
+Sub03_H,scored_only,0.03,3,73.4
+Sub04_H,scored_only,0.03,3,74.1
+Sub05_H,scored_only,0.03,3,73.4
+Sub06_H,scored_only,0.03,3,75.8
+Sub07_H,scored_only,0.03,3,71.7
+Sub08_H,scored_only,0.03,3,71.1
