@@ -293,32 +293,43 @@ self-consistency inside one participant, which needs no cross-population transfe
 
 ### The training rule matters more than the library version
 
-`run_version_check.py` now runs the primary configuration under both training rules on both
-environments, so the two candidate explanations for the track gap can be read off one table.
-Balanced accuracy, LOSO, post-fix:
+`run_version_check.py` runs the primary configuration under both rules in both environments, so the
+two candidate explanations for the track gap can be read off one table. Balanced accuracy, LOSO,
+post-fix:
 
-| sklearn 1.6.1 | `measured` (this track's rule) | `scored_only` (Mahatva's rule) |
-|---|---|---|
-| with RobustScaler | 75.65 ± 7.95 | 74.56 ± 7.47 |
-| bare | 75.43 ± 7.31 | 73.96 ± 7.39 |
+| | `measured` (this track) | `scored_only` (Mahatva's) | rule costs |
+|---|---|---|---|
+| 1.6.1, with RobustScaler | 75.65 ± 7.95 | 74.56 ± 7.47 | −1.09 |
+| 1.6.1, bare | 75.43 ± 7.31 | 73.96 ± 7.39 | −1.47 |
+| 1.9.1, with RobustScaler | 75.20 ± 6.65 | 74.83 ± 7.62 | −0.37 |
+| 1.9.1, bare | 75.48 ± 7.08 | 74.50 ± 7.56 | −0.98 |
 
-The rule is worth 1.1 to 1.5 points; the library version was worth 0.3 and changed sign between our
-two pipelines. So the rule is the real difference and the version is noise, which is what Mahatva
-argued.
+The rule costs 0.4 to 1.5 points and the sign never changes. The version is worth between −0.45 and
++0.54 depending on the other two choices, so its sign is not even stable within one pipeline. The
+rule is the real difference and the version is noise, which is what Mahatva argued.
 
-**What this does not yet explain.** Under his own rule and his own version his pipeline reads
-74.998, while this one reads 74.56 with the scaler and 73.96 without. Adopting his rule therefore
-does not land on his number — it moves this track from 0.44 above him to between 0.44 and 1.04
-below. Something else still differs, and the most likely candidate is what happens to the
-calibration windows after they stop being training data: this track keeps them in the array as
-history predecessors for the first scored window of each walk, and his `representations()` subsets
-them out before the folds are built, which would change those windows' history features rather than
-just their labels. Worth confirming with him rather than assuming, since it is a one-line question
-about his code and it decides whether the two tracks can be quoted as agreeing.
+**How far apart the two tracks actually are.** On sklearn 1.9.1 under the shared rule his pipeline
+reads 74.672, and this one reads 74.50 bare and 74.83 with the scaler — his figure sits between the
+two, so on that environment the tracks agree to within the scaler choice. On 1.6.1 his 74.998 is
+0.44 above this track's scaled 74.56 and about a point above the bare 73.96. An earlier version of
+this note called the gap a flat one point and unexplained; that was written from the 1.6.1 column
+alone, before the 1.9.1 numbers existed, and it overstated the disagreement.
 
-The nested run under `--train-on scored_only` is in flight and will settle which number the letter
-carries. The letter currently quotes 75.4 ± 7.1, which is this track's `measured` rule; if we adopt
-his, the headline becomes roughly three quarters of a point lower and the letter needs that edit.
+What remains worth asking him is narrow: whether his `representations()` keeps the calibration
+windows in the array as history predecessors for the first scored window of each walk once they stop
+being training data, or subsets them out entirely. That would change those windows' features rather
+than only their labels, and it is the one difference left that could move a few tenths.
+
+### The nested figure under the agreed rule
+
+Running `run_combined_tuning.py --train-on scored_only` gives **74.0 ± 7.4** balanced accuracy and
+74.3 ± 6.5 macro-F1, against 75.7 ± 8.0 under this track's rule. All eight folds again chose a
+learning rate of 0.03 and depth 3, as they did under the other rule and on Mahatva's pipeline, so the
+nested result equals the fixed setting in every combination tried. The sklearn default reads
+70.8 ± 5.7 under this rule, making the tuning worth 3.2 points here against 3.7 under the other.
+
+The figure matches the version check's own bare `scored_only` reading of 73.96 on the same
+environment, so the two scripts agree with each other.
 
 ### Both tracks independently reach the same nested choice
 

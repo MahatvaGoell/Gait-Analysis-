@@ -1,0 +1,5 @@
+python,sklearn,numpy,config,model,protocol,scored_windows,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT,ba_Sub01_H,ba_Sub02_H,ba_Sub03_H,ba_Sub04_H,ba_Sub05_H,ba_Sub06_H,ba_Sub07_H,ba_Sub08_H
+3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_scaled,LOSO,6176,76.08,7.27,76.01,6.26,96.0,89.9,89.2,44.6,47.2,92.4,83.22,72.1,73.26,70.68,75.0,63.89,86.08,84.38
+3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_scaled,within-subject,6176,77.94,6.33,80.85,7.02,96.8,97.5,97.1,51.4,37.3,92.8,80.21,76.94,86.39,64.13,74.97,76.1,82.55,82.23
+3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_bare,LOSO,6176,75.79,7.09,75.73,6.03,96.2,89.8,89.1,44.2,46.5,91.6,82.59,71.41,73.05,70.73,75.0,64.01,86.02,83.48
+3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_bare,within-subject,6176,78.0,6.5,80.91,7.15,96.8,97.4,97.0,51.4,38.0,92.8,79.69,76.94,87.5,64.13,74.97,76.02,82.55,82.23
