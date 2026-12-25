@@ -297,6 +297,38 @@ decides which block is *called* short — by the invariance above it moves no nu
 This does not rest on O5b's probe, which collapses on amputee data. It rests on label
 self-consistency inside one participant, which needs no cross-population transfer.
 
+### The letter has no figures, and one more thing to decide with the class question
+
+`\includegraphics` appears nowhere in the draft. For a sensor letter that is unusual, and it matters
+more than usual here because of the scope rule above: a figure of the band on the thigh, or of the
+segmentation, is the quickest way to make the submission look like a sensor paper rather than a
+classification paper. `paper/make_fig1.py` already produces one (`fig1_segmentation.pdf`, the Sub08_H
+trial). Adding it costs about a third of a column, which the draft does not currently have, so this
+has to be decided together with the class question rather than before it.
+
+Two smaller things fixed while checking: scikit-learn (`r16`) sat in the bibliography uncited, which
+IEEE does not allow, and is now cited where the classifiers are listed. Methods promised "per-class
+recall and the row-normalised confusion matrix" while the letter prints no matrix at all --- Table III
+held the per-class recalls and was dropped for space. The promise is now limited to what the letter
+shows. The matrices are all in `results/` as the project rule requires; they are simply not in the
+letter.
+
+### The segmentation has never been validated against a human, and the letter implied it had
+
+The draft said "on the one expert-marked trial the automatic cuts agreed within 50 ms". I checked it:
+they agree to 0 ms on all three boundaries, and `refine_sub08_h_valleys.py` explains why --- "this
+layout reproduces the reviewer's marks on Sub08_H, sir_21, interval 04, left (cuts at samples 1005 /
+1119 / 1722)", followed by "no other recording has reviewer marks, so every other cut is a
+signal-derived candidate".
+
+So the cut rule was designed to reproduce that trial. Comparing it back to that trial is circular and
+measures nothing. The letter now states the fit rather than claiming a validation.
+
+**This is worth raising with sir.** One more hand-marked trial, from a recording the rule was not
+fitted to, would turn the segmentation from an assumption into a measured agreement, and it is cheap:
+three boundaries on one trial. Until then every cut in the study rests on a rule fitted to a single
+example, which a reviewer may well ask about.
+
 ### Blocking before submission: the letter is in the wrong document class
 
 I checked the bibliography-font question against the journal, and the answer made the question moot.
