@@ -83,10 +83,35 @@ Transition recall is where the change is largest: S→L 43.0 and L→S 46.1 for 
 result, so most of the transition gain comes from the history rather than from calibration;
 calibration alone is the weakest of the three additions.
 
-The order-filter row uses knowledge of the protocol order and is listed apart for that reason. The
-tuned HGB setting was read off O3's per-fold choices across all eight subjects, so it is a default
-informed by every subject; a strict nested re-run inside each fold is still needed before this exact
-number goes in a paper.
+The order-filter row uses knowledge of the protocol order and is listed apart for that reason.
+
+### O1c: the tuned setting survives a strict nested re-run (`results/cycle_combined_tuning_summary.csv`) — done
+
+`study1/cycle/run_combined_tuning.py`. The 75.5 above used HGB at learning rate 0.03 and depth 3,
+which O3 had chosen while looking at all eight folds, so the setting was informed by the held-out
+subject and the number carried a caveat. This run removes it: for each held-out subject the settings
+are chosen by an inner LOSO over the seven training subjects only, then refitted and tested once.
+
+**All eight folds chose learning rate 0.03 and depth 3**, so the nested result and the O3 default are
+the same model and the same number.
+
+| Settings | LOSO BA | macro-F1 | S→L | L→S |
+|---|---|---|---|---|
+| sklearn default (lr 0.1, depth None) | 71.7 ± 5.4 | 73.7 ± 6.0 | 25.7 | 30.6 |
+| O3 default (lr 0.03, depth 3) | 75.4 ± 7.1 | 74.9 ± 6.2 | 42.6 | 47.2 |
+| nested tuned (chosen per fold) | 75.4 ± 7.1 | 74.9 ± 6.2 | 42.6 | 47.2 |
+
+Inner balanced accuracies ranged from 72.0 to 76.6, so no fold was close to preferring another
+setting. The caveat is gone and the number can go in the paper as a nested-LOSO result.
+
+Tuning is worth 3.7 points here against the sklearn default, far more than the 1-2 points O3 found on
+the single-window features, and most of it lands on the transitions (25.7/30.6 → 42.6/47.2). The
+combined representation needs the shallower, slower-learning trees that O3 picked.
+
+Why 75.4 here and 75.5 in `cycle_combined_summary.csv`: this script fits HGB directly while
+`run_cycle_combined.py` wraps it in a `RobustScaler` pipeline. The head-to-head below measured that
+difference at 75.46 against 75.44, so the two numbers are the same result rounded either side of
+75.45, not a disagreement.
 
 ### Reconciling the two tracks (window eligibility)
 

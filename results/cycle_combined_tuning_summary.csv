@@ -1,0 +1,4 @@
+settings,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT
+sklearn default,71.7,5.4,73.7,6.0,96.0,93.2,94.5,25.7,30.6,92.8
+O3 default,75.4,7.1,74.9,6.2,96.2,89.1,88.3,42.6,47.2,91.8
+nested tuned,75.4,7.1,74.9,6.2,96.2,89.1,88.3,42.6,47.2,91.8
