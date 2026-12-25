@@ -28,10 +28,10 @@ reference annotations, so this measures per-cycle classification.
 For the current healthy dataset, the strict reference scores 6,176 windows and
 has 74.67% balanced accuracy under LOSO. An audit against
 `cycle_combined_summary.csv` found the same class labels for every shared
-window. The other cohort has 313 extra windows: 266 from limb recordings with
+window. The earlier cycle cohort had 313 extra windows: 266 from limb recordings with
 an unmeasured standing baseline, 7 with non-finite scored FMG, and 40 assigned
-to calibration after baseline screening in the strict reference. These two
-scores therefore describe different evaluation cohorts.
+to calibration after baseline screening in the strict reference. The current
+cycle runner applies the same screening and scores the same 6,176 windows.
 
 Run `python -m study1.deep.tune_healthy_transition_decisions` to compare the
 default HGB decision with a common probability multiplier for the two
@@ -59,6 +59,27 @@ The filter reached 79.69% balanced accuracy versus 79.22% for the adjusted
 pointwise decision. Its paired gain was 0.46 percentage points (95% bootstrap
 interval: -1.09 to 2.06). Macro F1 and transition precision both fell, so the
 filter remains an experiment and the reference estimator stays unchanged.
+
+Run `python -m study1.deep.run_healthy_hgb_activity` to evaluate additional
+FMG descriptors. They measure the difference in activation between the two
+halves of the current cycle, when activation changes within the cycle, and how
+its shape, amplitude and duration differ from the preceding two eligible
+cycles. All follow the existing measured-window and calibration rules.
+Two training participants are used for inner validation to choose
+separate weights for each transition direction. The guarded comparison only
+accepts settings within one macro F1 point of the default and at least 90%
+of its transition precision on inner validation. The held-out results go to
+`deep_healthy_hgb_activity_*.csv`.
+Use `--separate-boundaries` to train one HGB for initiation, termination
+and walking, and a second HGB for the four walking classes. The latter uses
+the compact statistical, cadence and activity feature set. Class scores
+combine the boundary probability with the walking-conditional probability,
+and use the same inner tuning and evaluation folds. This variant writes
+`deep_healthy_hgb_separate_gait_*.csv`.
+The activity model peaked at 77.69% balanced accuracy. The separate
+classifiers reached 78.62% and restored initiation recall to 95.83% at
+that decision setting. Both fall below the 79.69% causal-filter experiment
+on the same cohort.
 
 ### Amputee label handoff and preflight
 

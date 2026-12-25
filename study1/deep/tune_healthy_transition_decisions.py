@@ -43,7 +43,7 @@ def transition_precision(matrix):
     return float(100 * counts.diagonal()[indices].sum() / n) if n else None
 
 
-def cohort(graphs, *, include_sequences=False):
+def cohort(graphs, *, include_sequences=False, extra_features=None):
     dirs, _ = directions(graphs)
     graphs, _ = prepare_graphs(graphs, dirs)
     reserved = calibration_trials(graphs, dirs)
@@ -54,6 +54,9 @@ def cohort(graphs, *, include_sequences=False):
     y = np.array([row["label"] for row in rows])[~cal]
     subjects = np.array([g["subject"] for g in row_graphs])[~cal]
     X = representations(rows, bands, cal)[PRIMARY][~cal]
+    if extra_features is not None:
+        extra = extra_features(graphs, dirs, rows, bands, cal)
+        X = np.column_stack((X, extra[~cal]))
     data = (X, y, subjects, int(cal.sum()))
     if not include_sequences:
         return data
