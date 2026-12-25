@@ -288,6 +288,27 @@ decides which block is *called* short — by the invariance above it moves no nu
 This does not rest on O5b's probe, which collapses on amputee data. It rests on label
 self-consistency inside one participant, which needs no cross-population transfer.
 
+### Both tracks independently reach the same nested choice
+
+Mahatva's `study1/deep/run_healthy_hgb_strict_nested.py` runs the same question as O1c on his
+pipeline, and the two agree on the part that matters for the paper:
+
+| | O1c (cycle track) | strict nested (deep track) |
+|---|---|---|
+| default settings (lr 0.1, depth None) | 71.7 ± 5.4 | 71.35 ± 5.91 |
+| slow and shallow (lr 0.03, depth 3) | 75.4 ± 7.1 | 74.998 ± 7.47 |
+| nested choice, per fold | 75.4 ± 7.1 | 74.998 ± 7.47 |
+| folds choosing lr 0.03 / depth 3 | **8 of 8** | **8 of 8** |
+
+Two independent implementations, with different calibration code and different training rules, both
+find that every fold picks the slow shallow setting and that the nested result therefore equals the
+fixed one. That is a stronger statement for the letter than either run alone: the tuned figure is not
+an artefact of one pipeline. (The cycle-track column is pre-fix and will move slightly; the agreement
+on the chosen setting will not, since it is 8 of 8 on both sides.)
+
+His inner balanced accuracies run 70.6 to 76.1 against this track's 72.0 to 76.6, and no fold on
+either side came close to preferring another setting.
+
 ### Reconciling the two tracks, resolved
 
 The remaining 0.3–1.0 point gap is **not** the scikit-learn version. The table below was measured
