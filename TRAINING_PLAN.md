@@ -404,7 +404,24 @@ Extend `common/build_dataset.py` to Sub01_A and Sub02_A, writing `datasets/amput
 
 ## Still open with sir
 
-1. Walking direction per trial: are alternate walks short → long and long → short?
-2. Which recordings hold normal-step walking? Until they are found, the normal-step class is missing.
-3. GI and GT definitions: from standing to the first contact, or including the first step(s)?
-4. Are the band and insole on both sides, and does channel 1–8 equal S1–S8?
+The amputee questions have narrowed: what was four unknown directions is now **one bit per
+participant**, and the data answered the rest (see O5c).
+
+1. **Direction, healthy:** do alternate walks run short → long and long → short? The healthy data
+   answers this for itself — the two limbs of a walk agree in 266 of 271 walks, and a classifier
+   trained on the thigh band recovers the direction of all 312 walks — so this is a confirmation
+   rather than a question.
+2. **Direction, amputee (needed):** for **each participant**, was the first walk short → long or
+   long → short? Two answers, not four. The two records of a participant provably start the same way,
+   so `jitu_1` and `jitu_21` share an answer, and so do `vipin_1` and `vipin_21`. The answer decides
+   only which block is *named* short: by the invariance in O5c it moves no number in models A-I and
+   A-II. It cannot be recovered from these recordings — the CoP excursion rule fails on a prosthetic
+   foot (limbs agree in 1 of 12 walks) and the thigh band does not stand in for it either (every
+   amputee walk separates less than the weakest 5% of healthy walks).
+3. **Affected side per participant (needed):** which limb is the amputated one, plus the amputation
+   level and prosthesis type. Nothing in the repository records any of it, and it is needed for
+   Table I of the letter and to name the residual and sound limbs. It changes no accuracy: results
+   are currently reported per side as L and R and pooled.
+4. Which recordings hold normal-step walking? Until they are found, the normal-step class is missing.
+5. GI and GT definitions: from standing to the first contact, or including the first step(s)?
+6. Are the band and insole on both sides, and does channel 1–8 equal S1–S8?
