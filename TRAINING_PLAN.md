@@ -60,6 +60,27 @@ Scored on the same 7,196 windows as the paper.
 
 Tuning gains only about 1–2 points. The SVM settings chosen change from fold to fold. HGB almost always picks learning rate 0.03 and depth 3, which is now the HGB default for further runs. Tuning matters much less than calibration and context.
 
+## Superseded: every calibrated number below is being re-run (25 Dec 2026)
+
+Mahatva found that `calibrate()` was handed the calibration-walk mask alone, so every window of a
+calibration walk fed that band's mean and SD, gap-filled ones included — against the AGENTS.md rule
+that windows containing estimated FMG are left out. On the healthy set 24 of the 732 calibration
+windows are not measured and all of them were going in.
+
+It was not cosmetic. Recomputing the design matrix both ways changes **2,088 of 7,080 windows across
+5 of 16 bands** (Sub04_H/L, Sub06_H/L and /R, Sub07_H/L and /R), and the largest change to a
+standardised feature is **19.6 million SD**, so at least one gap-filled window carried an extreme
+value that inflated its band's SD and crushed that band's features toward zero. Three participants
+were affected.
+
+`calibrate()` now takes the measured mask as a required positional argument. Task O1
+(`run_cycle_context.py`) never had the bug, because it drops unmeasured windows before calibrating;
+it arrived with `run_cycle_combined.py`, which keeps them so they can serve as predecessors.
+
+**So treat every `+calibration` row in O1b, O1c and the track reconciliation below as stale.** The
+single-window, `history`-only and order-filter rows do not use `calibrate()` and are unaffected. New
+numbers replace this banner when the re-runs land.
+
 ### O1b: calibration + 2-window history combined (`results/cycle_combined_summary.csv`) — done
 
 `study1/cycle/run_cycle_combined.py`. Calibration (O1) and the 2-window history (O2) were found
@@ -247,9 +268,13 @@ self-consistency inside one participant, which needs no cross-population transfe
 
 ### Reconciling the two tracks, resolved
 
-The remaining 0.3–1.0 point gap is **not** the scikit-learn version. Run on the same 6,176 windows
-with the same settings (`study1/cycle/run_version_check.py`), 1.9.1 reads *higher* than 1.6.1, which
-is the wrong direction to explain a deep track that reads lower:
+The remaining 0.3–1.0 point gap is **not** the scikit-learn version. The table below was measured
+before the calibration fix, so the absolute values are stale and are being re-measured; the sign is
+what matters and it does not depend on the bug. Run on the same 6,176 windows with the same settings
+(`study1/cycle/run_version_check.py`), 1.9.1 reads *higher* than 1.6.1, while Mahatva's own check of
+the same question on his pipeline reads 75.00 on 1.6.1 against 74.67 on 1.9.1 — the opposite sign.
+A difference of about ±0.3 that changes sign between two pipelines is noise, not a cause. What it
+does not explain: on *the same version*, his 1.6.1 reads 75.00 and this track's reads 75.44.
 
 | Run | sklearn 1.6.1 | sklearn 1.9.1 |
 |---|---|---|
@@ -267,7 +292,10 @@ never serve as labelled training data. `run_cycle_combined.py` keeps every measu
 training fold and so trains on about 11% more of them (6,884 against 6,176). Neither is wrong: the
 calibration walks are unlabelled by assumption for a *new* user, but for the seven training
 participants of a LOSO fold their labels are known and discarding them throws data away. **The
-convention has to be chosen deliberately and named in the letter.** Both are being measured now.
+convention has to be chosen deliberately and named in the letter.** Both are being measured now, and
+`run_combined_tuning.py` takes `--train-on scored_only|measured` so the final nested run can be made
+under whichever rule we agree. The default is `scored_only`, Mahatva's rule, because it makes the
+paper's claim that the calibration walks are unlabelled literally true.
 
 ### Next (Ojaswi)
 

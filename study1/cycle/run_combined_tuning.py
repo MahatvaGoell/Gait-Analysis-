@@ -22,12 +22,32 @@ Features, eligibility and scoring are taken unchanged from run_cycle_combined.py
 same 6,176 windows as the deep track.
 
 Calibration is unlabelled and per band, and the device would have it before any classification, so it
-is applied once over the whole set as in run_cycle_combined.py; it uses no labels and leaks none.
+is applied once over the whole set as in run_cycle_combined.py; it uses no labels and leaks none. The
+calibration statistics use that band's *measured* calibration windows only; feeding gap-filled ones in
+was a bug Mahatva found, and it moved features on three participants.
 
-Run:  python -m study1.cycle.run_combined_tuning   ->  results/cycle_combined_tuning_*.csv
+Which windows may be trained on
+-------------------------------
+The two tracks differed here and it is a real choice, not a bug. The deep track subsets its design
+matrix to the scored windows before it builds the folds, so the 708 calibration windows never serve as
+labelled training data. This track kept every measured window in the training fold and so trained on
+about 11% more of them. Neither is leakage: in a LOSO fold the calibration walks belong to the seven
+*training* participants, whose labels are known.
+
+    --train-on scored_only   calibration walks are held out of training as well (the deep track, and
+                             the default here, because it makes the paper's claim that the calibration
+                             walks are unlabelled literally true)
+    --train-on measured      every measured window, calibration walks included
+
+Scoring is identical either way: measured windows outside the calibration walks. The convention is
+written into the summary and into the output file names, so the two cannot overwrite each other.
+
+Run:  python -m study1.cycle.run_combined_tuning [--train-on scored_only|measured]
+      ->  results/cycle_combined_tuning_<train_on>_*.csv
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import itertools
 import pickle
@@ -81,6 +101,10 @@ def inner_score(params, X, y, subjects, usable, scorable) -> float:
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Nested-LOSO tuning of the combined model.")
+    parser.add_argument("--train-on", choices=("scored_only", "measured"), default="scored_only",
+                        help="Whether the calibration walks may also serve as labelled training data.")
+    args = parser.parse_args()
     RESULTS.mkdir(exist_ok=True)
     with (ROOT / "datasets" / "healthy_graphs.pkl").open("rb") as fh:
         graphs = pickle.load(fh)
@@ -107,20 +131,22 @@ if __name__ == "__main__":
                          ok1.astype(float), ok2.astype(float)])
 
     scored = measured & ~is_cal
+    trainable = scored if args.train_on == "scored_only" else measured
     print(f"limb graphs kept {len(graphs)} (dropped {dict(dropped)}); {X.shape[1]} features; "
-          f"{scored.sum()} scored windows", flush=True)
+          f"{scored.sum()} scored windows; training on {trainable.sum()} "
+          f"({args.train_on})", flush=True)
 
     candidates = [dict(zip(GRID, values)) for values in itertools.product(*GRID.values())]
     pred = {name: np.empty(len(y), dtype=object) for name in list(SETTINGS) + ["nested tuned"]}
     chosen = []
     t0 = time.time()
     for held_out, train, test in loso_splits(subjects):
-        train = train[measured[train]]
+        train = train[trainable[train]]
         inner = Parallel(n_jobs=6)(
-            delayed(inner_score)(p, X[train], y[train], subjects[train], measured[train], scored[train])
+            delayed(inner_score)(p, X[train], y[train], subjects[train], trainable[train], scored[train])
             for p in candidates)
         best = candidates[int(np.argmax(inner))]
-        chosen.append({"held_out": held_out, **best, "inner_balanced_accuracy": round(max(inner) * 100, 1)})
+        chosen.append({"held_out": held_out, "train_on": args.train_on, **best, "inner_balanced_accuracy": round(max(inner) * 100, 1)})
         for name, params in list(SETTINGS.items()) + [("nested tuned", best)]:
             pred[name][test] = hgb(**params).fit(X[train], y[train]).predict(X[test])
         print(f"{held_out}: chose {best} (inner BA {max(inner) * 100:.1f})  ({time.time() - t0:.0f}s)", flush=True)
@@ -131,7 +157,8 @@ if __name__ == "__main__":
                for s in sorted(set(subjects))}
         ba = np.array([v["balanced_accuracy"] for v in per.values()])
         f1 = np.array([v["macro_f1"] for v in per.values()])
-        row = {"settings": name,
+        row = {"settings": name, "train_on": args.train_on,
+               "training_windows": int(trainable.sum()), "scored_windows": int(scored.sum()),
                "balanced_accuracy_mean": round(ba.mean() * 100, 1), "balanced_accuracy_sd": round(ba.std() * 100, 1),
                "macro_f1_mean": round(f1.mean() * 100, 1), "macro_f1_sd": round(f1.std() * 100, 1),
                **{k: round(v * 100, 1) for k, v in scores(y[scored], p[scored], CLASSES).items()
@@ -140,7 +167,7 @@ if __name__ == "__main__":
         print(f"{name:16s} BA {row['balanced_accuracy_mean']:5.1f} +- {row['balanced_accuracy_sd']:4.1f}  "
               f"F1 {row['macro_f1_mean']:5.1f} +- {row['macro_f1_sd']:4.1f}  "
               f"S->L {row['recall_short_to_long']:5.1f}  L->S {row['recall_long_to_short']:5.1f}", flush=True)
-        tag = name.replace(" ", "_")
+        tag = f"{args.train_on}_{name.replace(' ', '_')}"
         np.savetxt(RESULTS / f"cycle_combined_tuning_{tag}_confusion.csv", confusion(y[scored], p[scored], CLASSES),
                    fmt="%d", delimiter=",", header=",".join(CLASSES))
         with (RESULTS / f"cycle_combined_tuning_{tag}_per_subject.csv").open("w", newline="") as fh:
@@ -150,10 +177,10 @@ if __name__ == "__main__":
                 w.writerow([s, round(v["balanced_accuracy"] * 100, 1), round(v["macro_f1"] * 100, 1)] +
                            [round(v[f"recall_{c}"] * 100, 1) for c in CLASSES])
 
-    with (RESULTS / "cycle_combined_tuning_summary.csv").open("w", newline="") as fh:
+    with (RESULTS / f"cycle_combined_tuning_{args.train_on}_summary.csv").open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(summary[0]), lineterminator="\n")
         w.writeheader(); w.writerows(summary)
-    with (RESULTS / "cycle_combined_tuning_chosen.csv").open("w", newline="") as fh:
+    with (RESULTS / f"cycle_combined_tuning_{args.train_on}_chosen.csv").open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(chosen[0]), lineterminator="\n")
         w.writeheader(); w.writerows(chosen)
-    print(f"\nwrote {RESULTS / 'cycle_combined_tuning_summary.csv'}")
+    print(f"\nwrote {RESULTS / f'cycle_combined_tuning_{args.train_on}_summary.csv'}")
