@@ -1,0 +1,13 @@
+input,subject,record,walks,votes_short_to_long,votes_long_to_short,majority_first_walk_direction,agreement,median_abs_margin
+fmg_only,Sub01_A,jitu_1,10,1,9,long_to_short,0.9,0.0019
+fmg_only,Sub01_A,jitu_21,10,1,9,long_to_short,0.9,0.0024
+fmg_only,Sub02_A,vipin_1,12,9,3,short_to_long,0.75,0.0162
+fmg_only,Sub02_A,vipin_21,10,6,4,short_to_long,0.6,0.0145
+duration_only,Sub01_A,jitu_1,10,4,6,long_to_short,0.6,0.0006
+duration_only,Sub01_A,jitu_21,10,5,5,long_to_short,0.5,0.0001
+duration_only,Sub02_A,vipin_1,12,7,5,short_to_long,0.583,0.0
+duration_only,Sub02_A,vipin_21,10,3,7,long_to_short,0.7,0.0014
+fmg+duration,Sub01_A,jitu_1,10,1,9,long_to_short,0.9,0.0017
+fmg+duration,Sub01_A,jitu_21,10,1,9,long_to_short,0.9,0.0022
+fmg+duration,Sub02_A,vipin_1,12,9,3,short_to_long,0.75,0.0179
+fmg+duration,Sub02_A,vipin_21,10,6,4,short_to_long,0.6,0.0161

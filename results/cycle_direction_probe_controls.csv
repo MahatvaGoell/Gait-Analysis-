@@ -1,0 +1,10 @@
+input,subset,walks,agree,percent
+fmg_only,true direction short_to_long,151,151,100.0
+fmg_only,true direction long_to_short,161,161,100.0
+fmg_only,CoP evidence was clear,310,310,100.0
+duration_only,true direction short_to_long,151,75,49.7
+duration_only,true direction long_to_short,161,132,82.0
+duration_only,CoP evidence was clear,310,205,66.1
+fmg+duration,true direction short_to_long,151,151,100.0
+fmg+duration,true direction long_to_short,161,161,100.0
+fmg+duration,CoP evidence was clear,310,310,100.0
