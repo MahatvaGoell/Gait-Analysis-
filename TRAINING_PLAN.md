@@ -297,6 +297,35 @@ decides which block is *called* short — by the invariance above it moves no nu
 This does not rest on O5b's probe, which collapses on amputee data. It rests on label
 self-consistency inside one participant, which needs no cross-population transfer.
 
+### The references were not checked until tonight, and one of them was being misquoted
+
+Prompted by nothing in particular, I read the paper behind `r18` to check the two claims the letter
+hangs on it. Both were wrong and so was the entry (see the commit for the detail). That makes the rest
+of the list worth distrusting until checked, so here is where that check stands.
+
+**Fixed:** `r18`'s journal, volume, pages and year; the two claims drawn from it; and the missing
+volume/pages on `r10`, `r12` and `r13`, two of which were also a year out (both are 2021, not 2020).
+
+**Not checked, and behind paywalls:** the content claims of the remaining fourteen. Two of them matter
+more than the others because the letter's own hardware description leans on them:
+
+- **`r10` (Godiyal *et al.*, THMS 48(6) 648--657)** is cited for our eight sensor sites. IEEE Xplore
+  returns an empty body to a fetch and the author's page at IIT Delhi does not load its publication
+  list, so I could not confirm that their eight sites are the eight we name. **Someone with
+  institutional access should check this one specifically**: if their placement differs, the citation
+  is attached to the wrong sentence. What is confirmed from the abstract is that they used eight
+  sensors, and that their subject-dependent LDA reached about 99.5 % able-bodied and 96.1 % amputee.
+- **`r15` (Tiwari and Joshi, IEEE Sensors Lett. 4(8))** is cited where we describe the insoles as
+  sixteen FlexiForce A301 sensors. Not verified either.
+
+**Something a reviewer may raise, found while doing this.** `r12` --- which we cite in passing for
+locomotion-mode classification --- reports that the optimal FMG placement for transfemoral amputees is
+proximal on the thigh with **a minimum of three channels on the anterior part**. We use eight around
+the full circumference. The letter never says why. From the same group, in a journal of the same
+family, it is the obvious question to be asked, and we have the data to answer it: a channel-subset
+ablation on the current cohort would say what our eight buy over three anterior ones. Worth doing if
+there is time, and worth a sentence either way.
+
 ### Queued: LDA and a random forest have never been run on the cohort the letter reports
 
 Methods says "four classifiers were compared". That is true of `results/cycle_summary.csv`, which has
