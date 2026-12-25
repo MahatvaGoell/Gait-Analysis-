@@ -104,10 +104,12 @@ Balanced accuracy (BA) and macro-F1 are reported as mean\,$\pm$\,standard deviat
 \section{Results}
 
 \subsection{Model H: Healthy, Subject-Independent}
-Table~\ref{tab:h} shows that the single-cycle baseline reaches 57.5\,$\pm$\,8.1\,\% BA for an unseen participant against 80.5\,$\pm$\,6.5\,\% for an unseen walk of a known participant --- a 23-point generalisation gap. Calibration alone recovers about four points and context alone about four; together they recover eleven, and HGB reaches 69.0\,$\pm$\,5.4\,\%, with the standard deviation across participants falling from 8.1 to 5.4. The tuned convolutional network reached only 56.1\,$\pm$\,7.0\,\% under the same protocol, so the engineered features were retained.
+Table~\ref{tab:h} shows that a classifier given one gait cycle at a time reaches 60.0\,$\pm$\,6.8\,\% BA for an unseen participant against 75.5\,$\pm$\,6.4\,\% for an unseen walk of a known participant. The two additions close most of that gap. Calibration alone is the weaker of the two (65.8\,$\pm$\,6.5\,\%) and the cycle history alone the stronger (70.8\,$\pm$\,6.4\,\%); together they reach 75.4\,$\pm$\,7.1\,\%, which matches the within-participant result of the single-cycle classifier. A tuned 1-D convolutional network on the same windows reached only 56.1\,$\pm$\,7.0\,\%, so the engineered features were retained.
+
+The HGB settings were chosen inside each fold by an inner leave-one-subject-out over the seven training participants; all eight folds selected a learning rate of 0.03 and a depth of 3, so the reported figure is a nested-LOSO result and the held-out participant took no part in the choice. Against the library default settings the tuning is worth 3.7 points, almost all of it on the transitions.
 
 \begin{table}[!t]
-\caption{Model H --- Balanced Accuracy and Macro-F1 (\%), Mean $\pm$ SD over Healthy Participants}
+\caption{Model H --- Balanced Accuracy and Macro-F1 (\%), Mean $\pm$ SD over Healthy Participants, on the Same 6176 Windows}
 \label{tab:h}
 \centering
 \setlength{\tabcolsep}{3.5pt}
@@ -117,23 +119,23 @@ Table~\ref{tab:h} shows that the single-cycle baseline reaches 57.5\,$\pm$\,8.1\
 Configuration & Model & BA & Macro-F1 \\
 \midrule
 \multicolumn{4}{l}{\emph{Unseen participant (LOSO)}} \\
-128 features $+$ duration & SVM & 57.5 $\pm$ 8.1 & 53.1 $\pm$ 8.4 \\
- & HGB & 57.3 $\pm$ 7.8 & 53.7 $\pm$ 10.1 \\
-$+$ calibration & SVM & 61.3 $\pm$ 9.0 & 60.1 $\pm$ 8.8 \\
-$+$ context & SVM & 61.5 $\pm$ 10.4 & 60.6 $\pm$ 9.4 \\
-$+$ calibration $+$ context & SVM & 67.3 $\pm$ 10.7 & 68.6 $\pm$ 9.1 \\
- & HGB & \textbf{69.0 $\pm$ 5.4} & \textbf{71.0 $\pm$ 5.7} \\
+One cycle (129 features) & SVM & 57.1 $\pm$ 8.2 & 53.1 $\pm$ 8.2 \\
+ & HGB & 60.0 $\pm$ 6.8 & 55.6 $\pm$ 7.4 \\
+$+$ calibration & HGB & 65.8 $\pm$ 6.5 & 64.3 $\pm$ 7.1 \\
+$+$ history & HGB & 70.8 $\pm$ 6.4 & 69.8 $\pm$ 6.5 \\
+$+$ calibration $+$ history & SVM & 71.4 $\pm$ 8.6 & 72.7 $\pm$ 7.6 \\
+ & HGB & \textbf{75.4 $\pm$ 7.1} & \textbf{74.9 $\pm$ 6.2} \\
 Tuned 1-D CNN & CNN & 56.1 $\pm$ 7.0 & 48.1 $\pm$ 7.9 \\
 \midrule
 \multicolumn{4}{l}{\emph{Unseen walk of a known participant}} \\
-128 features & SVM & 80.5 $\pm$ 6.5 & 81.6 $\pm$ 6.4 \\
-$+$ calibration $+$ context & SVM & \textbf{80.9 $\pm$ 5.9} & \textbf{83.5 $\pm$ 6.0} \\
- & HGB & 77.4 $\pm$ 6.5 & 80.2 $\pm$ 7.2 \\
+One cycle (129 features) & SVM & 80.0 $\pm$ 7.4 & 80.9 $\pm$ 7.5 \\
+$+$ calibration $+$ history & SVM & \textbf{81.2 $\pm$ 7.2} & \textbf{83.7 $\pm$ 6.7} \\
+ & HGB & 78.0 $\pm$ 6.3 & 80.7 $\pm$ 7.0 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Per-class recall (Table~\ref{tab:hclass}) shows where the gain falls. GI, GT and both step lengths are recognised at 90--95\,\% recall for an unseen participant once calibration and context are supplied. The two transitions remain the hard classes: HGB reaches only 19.3\,\% and 24.6\,\% recall on S$\to$L and L$\to$S, while the SVM, which is weaker overall, is markedly better on exactly these two classes at 38.7\,\% and 37.0\,\%. Treating the transition as a sequence problem rather than a per-cycle one --- supplying the cycle history, or filtering the predicted label sequence for protocol order --- raised transition-aware BA to 67.9\,$\pm$\,10.5\,\%, confirming that the information is present but not separable from a single cycle.
+Per-class recall (Table~\ref{tab:hclass}) shows where the gain falls. For an unseen participant GI and GT are recognised at 96.2 and 91.8\,\% recall once calibration and history are supplied, and the two step lengths at 89.1 and 88.3\,\%, against 59.9 and 66.1\,\% from a single cycle. The transitions remain the hardest classes but improve the most: from 28.1 and 21.4\,\% recall on a single cycle to 42.6 and 47.2\,\%. This is the expected pattern, because a transition cycle resembles its neighbours and its signature is the change between cycles rather than the cycle itself. Filtering the predicted label sequence with the order of the walking protocol raises BA further to 77.6\,$\pm$\,7.0\,\%, but that uses knowledge of the protocol and is reported separately rather than as the model's result.
 
 \begin{table}[!t]
 \caption{Model H --- Per-Class Recall (\%), Unseen Participant}
@@ -145,9 +147,9 @@ Per-class recall (Table~\ref{tab:hclass}) shows where the gain falls. GI, GT and
 \toprule
 Configuration & GI & Short & Long & S$\to$L & L$\to$S & GT \\
 \midrule
-Baseline SVM & 89.1 & 58.7 & 67.7 & 22.7 & 21.6 & 88.6 \\
-$+$ cal.\ $+$ ctx.\ SVM & 82.2 & 78.0 & 91.5 & \textbf{38.7} & \textbf{37.0} & 78.3 \\
-$+$ cal.\ $+$ ctx.\ HGB & \textbf{93.9} & \textbf{93.3} & \textbf{95.0} & 19.3 & 24.6 & \textbf{90.9} \\
+One cycle, HGB & 95.6 & 59.9 & 66.1 & 28.1 & 21.4 & \textbf{91.8} \\
+$+$ calibration $+$ history, SVM & 84.5 & 83.5 & \textbf{92.9} & \textbf{44.2} & 39.9 & 84.9 \\
+$+$ calibration $+$ history, HGB & \textbf{96.2} & \textbf{89.1} & 88.3 & 42.6 & \textbf{47.2} & \textbf{91.8} \\
 \bottomrule
 \end{tabular}
 \end{table}
