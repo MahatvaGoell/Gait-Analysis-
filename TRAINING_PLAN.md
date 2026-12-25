@@ -159,10 +159,122 @@ calibration-walk count (708 windows on both sides) and the eligible-window set n
 test is for one of us to re-run the primary config on the other's scikit-learn version; whichever
 way it falls, the letter should name the version it used.
 
+### O5b: neither CoP nor FMG recovers the amputee directions (`results/cycle_direction_probe_*.csv`) — done
+
+`study1/cycle/run_direction_probe.py`. O5 showed that the CoP excursion rule of `common/labels.py`
+fails on a prosthetic foot (the two limbs of a walk agree in 266 of 271 healthy walks but 1 of 12
+amputee walks). This asks whether the recordings can supply the four missing directions instead, so
+that sir confirms a measurement rather than recalling a protocol sheet.
+
+A binary short/long classifier is trained on the healthy steady steps; inside one walk the mean
+P(long) of steps 2–5 is compared against steps 7–11, and the higher second block means short-to-long.
+
+On healthy walks held out by subject it reads **312 of 312 correctly (100%)**, 151/151 and 161/161 on
+the two directions separately, so it is not keying on position in the walk.
+
+| Input | Walks correct | short_to_long | long_to_short |
+|---|---|---|---|
+| 128 FMG features | 312/312 (100%) | 151/151 | 161/161 |
+| window duration only | 207/312 (66.3%) | 75/151 (49.7%) | 132/161 (82.0%) |
+| both (129) | 312/312 (100%) | 151/151 | 161/161 |
+
+The duration is the interval between two CoP valleys, not an FMG measurement, so that row is the
+control that makes the first one mean anything: duration alone manages 66% and is badly lopsided,
+and the FMG alone reaches the full 312. The probe reads the band, not the timing.
+
+**It still cannot be used.** On the amputee recordings the median absolute margin is 0.007 against
+0.52 on healthy walks, and **all 42 amputee walks separate less than the weakest 5% of healthy
+walks**. The majority directions the script prints per record are the sign of a near-zero quantity,
+so they are recorded in `cycle_direction_probe_amputee_votes.csv` and are not labels.
+
+So the blocker is a property of the data, not a missing analysis: the CoP rule fails on a prosthetic
+foot and the thigh FMG does not stand in for it. The four answers have to come from sir either way.
+Two blocks of 18 healthy ones have CoP directions that do not alternate throughout, so no single
+first-walk direction exists for them; the probe still read every individual walk in them correctly.
+
+### O5c: models A-I and A-II (`results/cycle_amputee_summary.csv`) — done
+
+`study1/cycle/run_amputee_models.py`. One model per amputee participant, whole walks held out in the
+5-fold cross-validation of `common.evaluate.within_subject_splits`. Limb roles are unconfirmed, so
+sides are reported as L, R and both pooled; the amputated/intact naming is applied later.
+
+Both limbs pooled, under the `aligned` hypothesis (mean ± SD over the 5 folds):
+
+| Participant | Config | SVM | HGB tuned |
+|---|---|---|---|
+| A-I (Sub01_A) | one cycle | 67.1 ± 10.8 | 56.6 ± 7.8 |
+| | **+ history** | **75.3 ± 8.8** | 61.6 ± 2.8 |
+| | + calibration + history | 66.3 ± 5.4 | 63.4 ± 4.9 |
+| A-II (Sub02_A) | **one cycle** | **74.6 ± 4.4** | 70.7 ± 5.4 |
+| | + history | 73.7 ± 4.9 | 69.5 ± 7.4 |
+| | + calibration + history | 73.2 ± 4.2 | 69.1 ± 7.0 |
+
+Two differences from the healthy model are worth noting. The **SVM beats HGB on both participants**,
+which is the reverse of Model H, and **calibration does not help**: within one participant the model
+already sees only that participant, so standardising away the band's scale removes information
+instead of removing a nuisance. History still helps A-I substantially (67.1 → 75.3) but not A-II.
+
+Per-class recall, SVM + history, both limbs: A-I GI 90.0, short 73.9, long 75.7, S→L 56.2, L→S 57.1,
+GT 93.3; A-II GI 97.2, short 75.3, long 81.5, S→L 38.9, L→S 33.3, GT 97.2. Scored windows: A-I 360
+(GI 30, short 134, long 136, S→L 16, L→S 14, GT 30), A-II 432 (GI 36, short 162, long 162, S→L 18,
+L→S 18, GT 36). A-II has 3 of 5 folds without all six classes, so its pooled figures (72.4 for the
+best row) are the safer ones to quote.
+
+#### The direction question shrinks from four answers to two
+
+Flipping the assumed direction of a record's first walk flips every walk in it, which renames short to
+long and each transition to the other, uniformly. A classifier is invariant to that, so the table
+above does not depend on it. The run verifies rather than assumes it: `aligned_flipped` is the global
+flip of `aligned` and its balanced accuracy comes out **identical to the digit for every HGB row**.
+For the SVM it moves by up to 1.1 points, because `SVC` is multi-class by one-vs-one and `classes_`
+is sorted alphabetically, so renaming reorders the pairwise sub-problems and changes tie-breaking.
+
+What is not a global flip is whether a participant's two records start the same way. Each record was
+therefore also modelled alone, where the two hypotheses *are* a global flip of each other:
+
+| Scope | aligned − opposed |
+|---|---|
+| each record alone (12 rows) | 0.0 for every HGB row (SVM ±1.0, tie-breaking) |
+| the two records pooled (12 rows) | **+1.1 to +17.5, positive in every row** |
+
+So the penalty is not a property of either labelling on its own; it is the cost of making a
+participant's two records disagree with each other. **The two records of each participant start in the
+same direction.** That leaves one bit per participant instead of four answers, and that bit only
+decides which block is *called* short — by the invariance above it moves no number in the table.
+
+This does not rest on O5b's probe, which collapses on amputee data. It rests on label
+self-consistency inside one participant, which needs no cross-population transfer.
+
+### Reconciling the two tracks, resolved
+
+The remaining 0.3–1.0 point gap is **not** the scikit-learn version. Run on the same 6,176 windows
+with the same settings (`study1/cycle/run_version_check.py`), 1.9.1 reads *higher* than 1.6.1, which
+is the wrong direction to explain a deep track that reads lower:
+
+| Run | sklearn 1.6.1 | sklearn 1.9.1 |
+|---|---|---|
+| LOSO, with RobustScaler | 75.46 ± 6.70 | 76.08 ± 7.27 |
+| LOSO, bare | 75.44 ± 7.09 | 75.79 ± 7.09 |
+| within-subject, with scaler | 77.95 ± 6.27 | 77.94 ± 6.33 |
+| within-subject, bare | 77.91 ± 6.51 | 78.00 ± 6.50 |
+
+(1.6.1 is the last release supporting Python 3.9, so 1.9.1 was run in a separate virtual environment
+on Python 3.12; the data set, features and splits are identical either way.)
+
+Reading the two scripts side by side found the actual cause: `study1/deep/run_healthy_hgb.py` subsets
+its design matrix to the scored windows *before* it builds the folds, so the 708 calibration windows
+never serve as labelled training data. `run_cycle_combined.py` keeps every measured window in the
+training fold and so trains on about 11% more of them (6,884 against 6,176). Neither is wrong: the
+calibration walks are unlabelled by assumption for a *new* user, but for the seven training
+participants of a LOSO fold their labels are known and discarding them throws data away. **The
+convention has to be chosen deliberately and named in the letter.** Both are being measured now.
+
 ### Next (Ojaswi)
 
 - O4 is waiting for sir's answers.
-- O5 (amputee labels) is next.
+- Cross-population transfer (`run_cross_population.py`) is written and not yet run.
+- Sir now needs two answers, not four: for each participant, whether the first walk was short-to-long
+  or long-to-short. The data already shows the two records of a participant agree.
 
 ## Step 0: before anyone starts (Ojaswi, once)
 
