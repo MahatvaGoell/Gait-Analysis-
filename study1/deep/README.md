@@ -7,6 +7,26 @@ participants and the two existing amputee participants. The CNN and TCN runs
 below are reproducible benchmarks. The TCN measures event detection separately
 from the per-cycle classifiers.
 
+### Healthy HGB reference
+
+With `datasets/healthy_graphs.pkl` available, run
+`python -m study1.deep.run_healthy_hgb`. The runner reuses the cycle track's
+labels and FMG features and compares current-cycle features, calibration,
+two-cycle history, and calibration with history on the same LOSO cohort.
+It also evaluates the combined setup with whole trials held out within each
+participant. Calibration walks are reserved separately in every setup, and
+only measured calibration windows supply each band’s mean and scale.
+
+`results/deep_healthy_hgb_*.csv` contains the evaluation metrics, class recall,
+confusion counts and paired LOSO confidence intervals. After scoring, the runner
+refits the combined HGB on all eight healthy participants' eligible non-calibration
+walks and saves it in `datasets/healthy_hgb.joblib`. That estimator expects the
+calibrated plus history feature array from `representations`. Its recorded scores
+come from separate out-of-fold models. Cycle boundaries are provided by the
+reference annotations, so this measures per-cycle classification.
+
+### Completed CNN input comparison
+
 The healthy CNN input comparison is complete:
 `python -m study1.deep.run_representations` compares raw FMG, separate thigh
 compartment streams and time-frequency inputs on the same held-out participants.
