@@ -1,4 +1,4 @@
 settings,train_on,training_windows,scored_windows,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT
-sklearn default,scored_only,6176,6176,70.8,5.7,72.7,6.7,96.2,92.7,94.9,24.9,25.8,92.6
-O3 default,scored_only,6176,6176,74.0,7.4,74.3,6.5,95.6,89.2,90.0,39.0,41.0,91.4
-nested tuned,scored_only,6176,6176,74.0,7.4,74.3,6.5,95.6,89.2,90.0,39.0,41.0,91.4
+sklearn default,scored_only,6176,6176,71.3,5.8,73.2,6.8,96.6,92.7,95.2,23.7,28.8,92.6
+O3 default,scored_only,6176,6176,74.6,7.5,74.9,6.6,95.6,89.5,89.7,41.0,42.8,91.0
+nested tuned,scored_only,6176,6176,74.2,7.2,74.9,6.6,95.6,90.6,90.1,38.6,41.3,91.0
