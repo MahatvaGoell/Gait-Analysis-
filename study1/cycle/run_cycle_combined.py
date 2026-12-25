@@ -217,6 +217,10 @@ if __name__ == "__main__":
           {c: int(((y == c) & scored).sum()) for c in CLASSES}, flush=True)
 
     configs = {
+        # The single-cycle baseline belongs in this script rather than in run_cycle_context.py so that
+        # every row of the letter's table is measured on the same 6176 windows, which is what its
+        # caption claims. run_cycle_context.py keeps an older, larger cohort.
+        "one cycle":               F,                                             # neither
         "history":                 np.column_stack([F, D1, D2, flags]),           # no calibration
         "+calibration":            Fc,                                            # no history
         "+calibration+context":    np.column_stack([Fc, D1c, flags[:, :1]]),      # previous 1 only
@@ -229,7 +233,7 @@ if __name__ == "__main__":
     for config, X in configs.items():
         for model_name in ("SVM", "HGB", "HGB_tuned"):
             for protocol in ("LOSO", "within-subject"):
-                if protocol == "within-subject" and config != "+calibration+history":
+                if protocol == "within-subject" and config not in ("one cycle", "+calibration+history"):
                     continue
                 t0 = time.time()
                 splits = loso_splits(subjects) if protocol == "LOSO" else within_subject_splits(subjects, trials)
