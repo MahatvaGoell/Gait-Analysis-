@@ -118,7 +118,7 @@ def summarize(y, pred, subjects, config):
     return summary, per_subject, cm
 
 
-def paired_intervals(summaries, per_subject):
+def paired_intervals(summaries, per_subject, reference="current"):
     """Bootstrap paired changes over participants on identical LOSO windows."""
     loso = [row for row in per_subject if row["protocol"] == "LOSO"]
     subjects = sorted({row["subject"] for row in loso})
@@ -128,16 +128,16 @@ def paired_intervals(summaries, per_subject):
         if summary["protocol"] != "LOSO":
             continue
         for metric in METRICS:
-            delta = np.array([index[summary["config"], s][metric] - index["current", s][metric]
+            delta = np.array([index[summary["config"], s][metric] - index[reference, s][metric]
                               for s in subjects])
             low, high = np.quantile(delta[draws].mean(axis=1), [0.025, 0.975])
             summary.update({f"{metric}_change_pp": delta.mean(), f"{metric}_ci_low_pp": low,
                             f"{metric}_ci_high_pp": high})
 
 
-def write_csv(suffix, rows):
+def write_csv(suffix, rows, prefix=PREFIX):
     keys = list(dict.fromkeys(key for row in rows for key in row))
-    path = PREFIX.with_name(f"{PREFIX.name}_{suffix}.csv")
+    path = prefix.with_name(f"{prefix.name}_{suffix}.csv")
     with path.open("w", encoding="utf-8", newline="") as handle:
         writer = csv.DictWriter(handle, fieldnames=keys, lineterminator="\n")
         writer.writeheader()

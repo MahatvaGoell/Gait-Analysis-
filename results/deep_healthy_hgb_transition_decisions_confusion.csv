@@ -1,0 +1,13 @@
+model,protocol,labels,dataset_sha256,calibration_windows,config,true_class,GI,short,long,short_to_long,long_to_short,GT
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,standard_decision,GI,480,18,2,3,0,1
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,standard_decision,short,3,2076,101,53,58,19
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,standard_decision,long,1,70,2092,50,105,13
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,standard_decision,short_to_long,4,97,46,102,0,0
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,standard_decision,long_to_short,0,42,112,1,116,0
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,standard_decision,GT,0,31,10,0,2,468
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,inner_tuned_transition_decision,GI,479,11,1,11,1,1
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,inner_tuned_transition_decision,short,3,1864,72,203,150,18
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,inner_tuned_transition_decision,long,1,39,1816,110,353,12
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,inner_tuned_transition_decision,short_to_long,3,53,27,164,2,0
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,inner_tuned_transition_decision,long_to_short,0,24,63,3,181,0
+HGB,LOSO,provisional,c95a8f3d2d373202d3e4658c29c7176d492f5919bf49310a9f54b6d1e6c865c9,708,inner_tuned_transition_decision,GT,0,31,8,0,6,466

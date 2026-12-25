@@ -25,6 +25,16 @@ calibrated plus history feature array from `representations`. Its recorded score
 come from separate out-of-fold models. Cycle boundaries are provided by the
 reference annotations, so this measures per-cycle classification.
 
+Run `python -m study1.deep.tune_healthy_transition_decisions` to compare the
+default HGB decision with a common probability multiplier for the two
+transition classes. For each held-out participant, two training participants
+serve as inner validation, and the multiplier is chosen by balanced accuracy
+on those two participants. The final fold model uses all eligible outer
+training participants. Both decisions use the same model probabilities and
+test windows. The separate `deep_healthy_hgb_transition_decisions_*.csv` files
+record the chosen settings, transition precision, per-class recall and
+paired confidence intervals.
+
 ### Amputee label handoff and preflight
 
 1. Run `python -m common.build_dataset --amputee-review`. Save a separate
