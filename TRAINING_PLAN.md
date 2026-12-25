@@ -133,6 +133,12 @@ The order-filter row uses knowledge of the protocol order and is listed apart fo
 
 ### O1c: the tuned setting survives a strict nested re-run (`results/cycle_combined_tuning_summary.csv`) — done
 
+> **Superseded, and the numbers below are being regenerated.** This run predates the calibration fix
+> and used a bare HGB rather than the scaler-wrapped one the table reports. The claim that no fold
+> was close to preferring another setting does not hold once the estimators match: see *The nested
+> figure under the agreed rule* below. A `--train-on measured` re-run is in flight; this table will
+> be replaced by what it reports, not edited to agree with it.
+
 `study1/cycle/run_combined_tuning.py`. The 75.5 above used HGB at learning rate 0.03 and depth 3,
 which O3 had chosen while looking at all eight folds, so the setting was informed by the held-out
 subject and the number carried a caveat. This run removes it: for each held-out subject the settings
@@ -355,14 +361,37 @@ than only their labels, and it is the one difference left that could move a few 
 
 ### The nested figure under the agreed rule
 
-Running `run_combined_tuning.py --train-on scored_only` gives **74.0 ± 7.4** balanced accuracy and
-74.3 ± 6.5 macro-F1, against 75.7 ± 8.0 under this track's rule. All eight folds again chose a
-learning rate of 0.03 and depth 3, as they did under the other rule and on Mahatva's pipeline, so the
-nested result equals the fixed setting in every combination tried. The sklearn default reads
-70.8 ± 5.7 under this rule, making the tuning worth 3.2 points here against 3.7 under the other.
+This section was written twice, because the first run used a bare HGB while the table wraps it in a
+`RobustScaler`. That is now fixed and the honest figures are the second set.
 
-The figure matches the version check's own bare `scored_only` reading of 73.96 on the same
-environment, so the two scripts agree with each other.
+**With the matching estimator** (`run_combined_tuning.py --train-on scored_only`):
+
+| settings | BA | macro-F1 | S→L | L→S |
+|---|---|---|---|---|
+| sklearn default (lr 0.1, depth None) | 71.3 ± 5.8 | 73.2 ± 6.8 | 23.7 | 28.8 |
+| fixed lr 0.03, depth 3 | **74.6 ± 7.5** | 74.9 ± 6.6 | 41.0 | 42.8 |
+| nested, re-chosen per fold | 74.2 ± 7.2 | 74.9 ± 6.6 | 38.6 | 41.3 |
+
+The fixed row now reads exactly the table's `+calibration+history` HGB_tuned row, which was the point
+of matching the estimator: the letter calls this script's result the nested version of that row, and
+with a bare model it was not the same model (74.0 here against 74.6 there).
+
+**Two things changed with the scaler, and the letter had to change with them.** The folds are no
+longer unanimous — Sub01_H's inner loop prefers a learning rate of 0.3 (inner BA 73.3) — so it is 7 of
+8, not 8 of 8, and re-choosing per fold costs 0.4 points rather than nothing. The letter had claimed
+the table's number *was* the nested result with all eight folds agreeing; both halves were false once
+the estimators matched, so it now says the table's settings are fixed, that re-choosing them gives
+74.2 ± 7.2, and that seven of eight folds pick them anyway.
+
+The tuning margin is **three points** against the library defaults under this rule, not 3.7. And it is
+not "almost all" on the transitions: S→L rises 23.7 → 38.6 and L→S 28.8 → 41.3 while GI, short and
+long each lose two to five points. The gain is bought from the majority classes, which is worth saying
+plainly.
+
+**The earlier bare-estimator figures, for the record:** 74.0 ± 7.4 BA, 74.3 ± 6.5 F1, 8 of 8 folds,
+sklearn default 70.8 ± 5.7. These matched the version check's bare `scored_only` reading of 73.96 on
+the same environment, so the two scripts did agree with each other — they just both differed from the
+table.
 
 ### Both tracks independently reach the same nested choice
 
@@ -379,8 +408,15 @@ pipeline, and the two agree on the part that matters for the paper:
 Two independent implementations, with different calibration code and different training rules, both
 find that every fold picks the slow shallow setting and that the nested result therefore equals the
 fixed one. That is a stronger statement for the letter than either run alone: the tuned figure is not
-an artefact of one pipeline. (The cycle-track column is pre-fix and will move slightly; the agreement
-on the chosen setting will not, since it is 8 of 8 on both sides.)
+an artefact of one pipeline.
+
+**The parenthetical that used to sit here said the 8-of-8 agreement would not move. It moved.** Both
+columns above are bare-estimator runs. Once the cycle track's nested script was made to use the same
+scaler-wrapped estimator as its own table, Sub01_H switched to a learning rate of 0.3 and the count
+became 7 of 8 (see the section above). What survives is the part the letter leans on: every other fold
+picks lr 0.03 / depth 3 on both pipelines, and the nested figure stays within 0.4 points of the fixed
+one. What does not survive is "the nested result equals the fixed setting", which is no longer true of
+the configuration the letter actually reports.
 
 His inner balanced accuracies run 70.6 to 76.1 against this track's 72.0 to 76.6, and no fold on
 either side came close to preferring another setting.
