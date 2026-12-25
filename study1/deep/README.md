@@ -97,6 +97,22 @@ pointwise decisions, versus 79.69% for the HGB causal result. CatBoost alone
 reached 81.07% with tuned pointwise decisions. Standard CatBoost had the
 strongest macro F1 at 75.87%, with 78.36% balanced accuracy.
 
+Run `python -m study1.deep.tune_healthy_alternative_models` to tune CatBoost
+depth and class weighting, the CatBoost share in the Extra Trees vote, and
+the transition decision. For each outer fold, two training participants
+define the prior tuned false alarm count and the tighter standard CatBoost
+count. Candidate settings are screened on those participants. The
+held-out report counts all incorrect transition calls and separately counts
+calls on non-transition windows. It compares against the reproduced previous
+tuned results. The guard is selected on validation participants, so its
+success still has to be checked on the held-out participants.
+On the 6,176 held-out windows, the guarded CatBoost scored 80.98% balanced
+accuracy and reduced false transition calls from 1,116 to 898, with a reduction
+for each participant. The guarded vote scored 81.03% and reduced calls from
+1,033 to 862 overall, though one participant had six more calls. The stricter
+settings cut calls below standard CatBoost's 416 at roughly 77.5% balanced
+accuracy. Neither guard improved balanced accuracy over the prior tuned model.
+
 ### Amputee label handoff and preflight
 
 1. Run `python -m common.amputee_labels` to generate Ojaswi's segmentation

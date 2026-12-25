@@ -27,18 +27,26 @@ MODELS = ("catboost", "extra_trees", "equal_vote")
 CLASS_ORDER = np.asarray(sorted(CLASSES))
 
 
-def train_models(X, y, train):
-    if set(y[train]) != set(CLASS_ORDER):
-        raise ValueError("A training split lacks one or more gait classes")
-    cat = CatBoostClassifier(
+def catboost_model(**overrides):
+    settings = dict(
         iterations=260, depth=5, learning_rate=0.07, rsm=0.70, border_count=32,
         loss_function="MultiClass", auto_class_weights="Balanced",
         random_seed=0, thread_count=4, verbose=False, allow_writing_files=False,
     )
-    trees = ExtraTreesClassifier(
+    return CatBoostClassifier(**{**settings, **overrides})
+
+
+def extra_trees_model():
+    return ExtraTreesClassifier(
         n_estimators=400, class_weight="balanced", max_features="sqrt",
         min_samples_leaf=2, random_state=0, n_jobs=4,
     )
+
+
+def train_models(X, y, train):
+    if set(y[train]) != set(CLASS_ORDER):
+        raise ValueError("A training split lacks one or more gait classes")
+    cat, trees = catboost_model(), extra_trees_model()
     return {"catboost": cat.fit(X[train], y[train]),
             "extra_trees": trees.fit(X[train], y[train])}
 
