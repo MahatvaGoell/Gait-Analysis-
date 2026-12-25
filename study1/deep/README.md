@@ -33,6 +33,29 @@ an unmeasured standing baseline, 7 with non-finite scored FMG, and 40 assigned
 to calibration after baseline screening in the strict reference. The current
 cycle runner applies the same screening and scores the same 6,176 windows.
 
+### Reproducing the scikit-learn version comparison
+
+Run `python -m study1.deep.run_healthy_hgb_version_check --expected-sklearn VERSION`
+in each environment. This reruns only calibrated history HGB with the same fixed
+settings, data, and LOSO splits. The results record a hash of the ordered feature
+matrix, labels and grouping arrays, along with the Python and dependency versions.
+For an isolated scikit-learn 1.6.1 run, install it from a
+[compatible wheel](https://pypi.org/project/scikit-learn/1.6.1/) with
+`python -m pip install --only-binary=:all: --no-deps --target tmp/sklearn_161 scikit-learn==1.6.1`
+and set `PYTHONPATH` to that directory only for the 1.6.1 process.
+The runner writes version-specific CSVs and leaves the original result files
+and saved transfer estimator in place.
+
+The input hashes matched. With NumPy, SciPy and Python held fixed, scikit-learn
+1.6.1 scored 75.00% balanced accuracy (SD 7.47) and 1.9.1 scored 74.67% (SD 7.70).
+The version change explains 0.33 percentage points on this pipeline. An audit of
+the nested cycle script also found that it fits on measured calibration walks
+from training participants and includes 24 unmeasured calibration windows in
+the calibration statistics. The deep reference fits on non-calibration walks
+and computes those statistics from measured windows only.
+
+### Healthy transition and activity experiments
+
 Run `python -m study1.deep.tune_healthy_transition_decisions` to compare the
 default HGB decision with a common probability multiplier for the two
 transition classes. For each held-out participant, two training participants
