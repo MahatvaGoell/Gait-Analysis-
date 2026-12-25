@@ -87,8 +87,11 @@ note and of the commit message said three participants were materially affected,
 (`run_cycle_context.py`) never had the bug, because it drops unmeasured windows before calibrating;
 it arrived with `run_cycle_combined.py`, which keeps them so they can serve as predecessors.
 
-**So treat every `+calibration` row in O1b, O1c and the track reconciliation below as stale.** New
-numbers replace this banner when the re-runs land.
+**Post-fix numbers are landing now.** The headline `+calibration+history` HGB_tuned LOSO row reads
+**75.7 ± 8.0** against the pre-fix 75.5 ± 6.7, and `+calibration+history+order` reads 77.5 ± 7.4
+against 77.6 ± 7.0 — within noise of each other, as the measurement below predicted. The within-
+subject rows read 78.1 ± 6.8 (HGB_tuned) and 77.9 ± 5.3 (HGB). Amputee and cross-population are
+re-run and in the letter. Still to land: the nested tuning under the agreed training rule.
 
 What is *not* affected, checked rather than assumed by looking at which design matrices pass through
 `calibrate()`:
@@ -287,6 +290,35 @@ decides which block is *called* short — by the invariance above it moves no nu
 
 This does not rest on O5b's probe, which collapses on amputee data. It rests on label
 self-consistency inside one participant, which needs no cross-population transfer.
+
+### The training rule matters more than the library version
+
+`run_version_check.py` now runs the primary configuration under both training rules on both
+environments, so the two candidate explanations for the track gap can be read off one table.
+Balanced accuracy, LOSO, post-fix:
+
+| sklearn 1.6.1 | `measured` (this track's rule) | `scored_only` (Mahatva's rule) |
+|---|---|---|
+| with RobustScaler | 75.65 ± 7.95 | 74.56 ± 7.47 |
+| bare | 75.43 ± 7.31 | 73.96 ± 7.39 |
+
+The rule is worth 1.1 to 1.5 points; the library version was worth 0.3 and changed sign between our
+two pipelines. So the rule is the real difference and the version is noise, which is what Mahatva
+argued.
+
+**What this does not yet explain.** Under his own rule and his own version his pipeline reads
+74.998, while this one reads 74.56 with the scaler and 73.96 without. Adopting his rule therefore
+does not land on his number — it moves this track from 0.44 above him to between 0.44 and 1.04
+below. Something else still differs, and the most likely candidate is what happens to the
+calibration windows after they stop being training data: this track keeps them in the array as
+history predecessors for the first scored window of each walk, and his `representations()` subsets
+them out before the folds are built, which would change those windows' history features rather than
+just their labels. Worth confirming with him rather than assuming, since it is a one-line question
+about his code and it decides whether the two tracks can be quoted as agreeing.
+
+The nested run under `--train-on scored_only` is in flight and will settle which number the letter
+carries. The letter currently quotes 75.4 ± 7.1, which is this track's `measured` rule; if we adopt
+his, the headline becomes roughly three quarters of a point lower and the letter needs that edit.
 
 ### Both tracks independently reach the same nested choice
 
