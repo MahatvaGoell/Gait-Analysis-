@@ -20,6 +20,24 @@ Only past data enter a window's input. Before the first step the 1 s of quiet st
 is the predecessor. A predecessor containing estimated FMG contributes no change (zeros) and sets a
 flag, so estimated samples never reach the model.
 
+Which windows are eligible
+--------------------------
+Two screens run before the window-level one, both taken from Mahatva's study1/deep/run_healthy_hgb.py
+so that the two tracks score the same set and their numbers can be compared directly:
+
+* A limb graph is dropped whole when its quiet-standing baseline is not measured, that is when the
+  rise is at sample 0, when the 0.5 s before the rise contains estimated or non-finite FMG, or when
+  the baseline itself is not finite. This matters because the baseline is subtracted from every window
+  of that limb graph, so one imputed baseline contaminates all twelve of its windows even where the
+  windows themselves are fully measured. 37 of 627 healthy limb graphs fail this screen and they carry
+  305 windows that the window-level check alone would have accepted.
+* Non-finite FMG counts as estimated. run_cycle.py's resample() interpolates over non-finite samples
+  silently, which would let imputed values in through the back door; folding them into the estimated
+  mask stops that.
+
+Both screens were missing from the first version of this script, which scored 6,489 windows and
+reported 75.4 LOSO for the best model. With them it scores the same set as the deep track.
+
 The order filter uses knowledge of the walking protocol, so it is reported separately.
 
 Run:  python -m study1.cycle.run_cycle_combined   ->  results/cycle_combined_*.csv
@@ -70,6 +88,31 @@ def feature_vector(graph: dict, a: int, b: int) -> np.ndarray:
     """The 128 FMG features of the window plus its duration in seconds."""
     seg = graph["fmg"][a:b + 1] - graph["baseline"]
     return np.append(features(resample(seg), True), (b - a) / 100.0)
+
+
+BASELINE_SAMPLES = 50          # the 0.5 s of quiet standing the baseline is taken from
+WALK_DIRECTIONS = {"short_to_long", "long_to_short"}
+
+
+def eligible(graphs: list[dict], dirs: dict) -> tuple[list[dict], dict]:
+    """Drop limb graphs whose direction is ambiguous or whose standing baseline is not measured.
+
+    Same screen as study1/deep/run_healthy_hgb.py. Non-finite FMG is folded into the estimated mask,
+    because resample() would otherwise interpolate over it without leaving a trace.
+    """
+    kept, dropped = [], collections.Counter()
+    for g in graphs:
+        if dirs[(g["subject"], g["record"], g["trial"])] not in WALK_DIRECTIONS:
+            dropped["ambiguous_direction"] += 1
+            continue
+        rise = g["rise"]
+        estimated = g["estimated"] | ~np.isfinite(g["fmg"])
+        if (rise < 1 or estimated[max(0, rise - BASELINE_SAMPLES):rise].any()
+                or not np.isfinite(g["baseline"]).all()):
+            dropped["unmeasured_baseline"] += 1
+            continue
+        kept.append({**g, "estimated": estimated})
+    return kept, dropped
 
 
 def build(graphs: list[dict], dirs: dict) -> list[dict]:
@@ -136,6 +179,8 @@ if __name__ == "__main__":
     with (ROOT / "datasets" / "healthy_graphs.pkl").open("rb") as fh:
         graphs = pickle.load(fh)
     dirs, _ = directions(graphs)
+    graphs, dropped = eligible(graphs, dirs)
+    print(f"limb graphs kept: {len(graphs)}; dropped: {dict(dropped)}", flush=True)
     rows = build(graphs, dirs)
 
     subjects = np.array([r["subject"] for r in rows])

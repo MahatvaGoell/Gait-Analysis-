@@ -63,37 +63,64 @@ Tuning gains only about 1–2 points. The SVM settings chosen change from fold t
 ### O1b: calibration + 2-window history combined (`results/cycle_combined_summary.csv`) — done
 
 `study1/cycle/run_cycle_combined.py`. Calibration (O1) and the 2-window history (O2) were found
-separately; this run puts them in one model. Everything is scored on the same 6,489 windows
-(measured windows, calibration walks removed), so the rows compare directly with each other.
+separately; this run puts them in one model.
+
+Scored on 6,176 windows, which is the same set as the deep track (see "Reconciling the two tracks"
+below), so these rows compare directly with `results/deep_healthy_hgb_summary.csv`.
 
 | Config | SVM | HGB | HGB tuned |
 |---|---|---|---|
-| history only (no calibration) | 63.3 ± 10.7 | 67.8 ± 7.4 | 71.4 ± 6.2 |
-| + calibration only (no history) | 62.2 ± 9.5 | 63.7 ± 4.1 | 66.4 ± 6.1 |
-| + calibration + context (previous 1) | 67.5 ± 10.6 | 71.1 ± 4.4 | 74.1 ± 6.8 |
-| **+ calibration + history (previous 1 and 2)** | 68.3 ± 11.1 | 72.3 ± 5.5 | **75.4 ± 6.3** |
-| + calibration + history + order filter | 69.0 ± 11.3 | 75.7 ± 6.4 | 77.5 ± 6.6 |
+| history only (no calibration) | 63.6 ± 10.4 | 66.1 ± 7.3 | 70.8 ± 6.4 |
+| + calibration only (no history) | 63.4 ± 8.9 | 64.0 ± 4.0 | 65.8 ± 6.5 |
+| + calibration + context (previous 1) | 70.1 ± 9.0 | 69.2 ± 4.7 | 74.4 ± 6.9 |
+| **+ calibration + history (previous 1 and 2)** | 71.4 ± 8.6 | 71.9 ± 5.4 | **75.5 ± 6.7** |
+| + calibration + history + order filter | 72.2 ± 8.5 | 75.1 ± 6.8 | 77.6 ± 7.0 |
 
-Within-subject, `+calibration+history` reaches 81.2 ± 6.2 (SVM), the best within-subject result so far.
+Within-subject, `+calibration+history` reaches 81.2 ± 7.2 (SVM) and 78.0 ± 6.3 (HGB tuned).
 
-Where the gain over the previous best of 69.0 comes from, each step measured on its own:
+Transition recall is where the change is largest: S→L 43.0 and L→S 46.1 for the best model, against
+19.3 and 24.6 for the O1 best. `history` alone with the tuned HGB (70.8) is close to the combined
+result, so most of the transition gain comes from the history rather than from calibration;
+calibration alone is the weakest of the three additions.
 
-| Step | LOSO BA | Gain |
+The order-filter row uses knowledge of the protocol order and is listed apart for that reason. The
+tuned HGB setting was read off O3's per-fold choices across all eight subjects, so it is a default
+informed by every subject; a strict nested re-run inside each fold is still needed before this exact
+number goes in a paper.
+
+### Reconciling the two tracks (window eligibility)
+
+The first version of this script scored 6,489 windows and reported 75.4, while the deep track scored
+6,176. The deep track was right and the cycle track was too permissive. Two screens were missing
+here and have been added, both taken from `study1/deep/run_healthy_hgb.py`:
+
+1. A limb graph is dropped whole when its quiet-standing baseline is not measured (the rise is at
+   sample 0, the 0.5 s before the rise contains estimated or non-finite FMG, or the baseline is not
+   finite). The baseline is subtracted from every window of that limb graph, so one imputed baseline
+   contaminates all twelve of its windows even where the windows themselves are fully measured.
+   **37 of 627 healthy limb graphs fail this, carrying 305 windows that the window-level check alone
+   had accepted.**
+2. Non-finite FMG now counts as estimated. `run_cycle.py`'s `resample()` interpolates over non-finite
+   samples silently, which would otherwise let imputed values in through the back door.
+
+With both screens the cycle track reproduces the deep track's counts exactly: 590 limb graphs kept,
+708 calibration windows, 196 dropped, 6,176 scored. The headline number barely moved, 75.4 → 75.5,
+so the contaminated windows were not inflating the result; the set is simply defensible now.
+
+Two numbers still differ slightly on the same windows with the same settings
+(Mahatva's `HGB` settings are this file's `HGB_tuned`):
+
+| Run | Deep track | Cycle track |
 |---|---|---|
-| O1 best (128 features, no duration, HGB) | 69.0 | — |
-| add the window duration (129 features) | 71.1 | +2.1 |
-| add the second history window | 72.3 | +1.2 |
-| use the HGB settings O3 chose (lr 0.03, depth 3) | 75.4 | +3.1 |
+| calibration + history, LOSO | 74.67 ± 7.70 | 75.5 ± 6.7 |
+| calibration + history, within-subject | 76.96 ± 5.87 | 78.0 ± 6.3 |
+| history only, LOSO | 70.46 ± 5.81 | 70.8 ± 6.4 |
+| calibration only, LOSO | 65.12 ± 7.08 | 65.8 ± 6.5 |
 
-So the combination is worth about 1 point on its own; the duration feature and the O3 settings carry
-the rest. Transition recall is where the change is largest: S→L 45.4 and L→S 43.1, against 19.3 and
-24.6 for the O1 best. `history` alone with the tuned HGB (71.4) is close to the combined result, so
-most of the transition gain comes from the history rather than from calibration.
-
-Two cautions. The order-filter row uses knowledge of the protocol order and is listed apart from the
-others for that reason. The tuned HGB setting was read off O3's per-fold choices across all eight
-subjects, so it is a default informed by every subject; a strict nested re-run inside each fold would
-be needed before this exact number goes in a paper.
+The cycle track is higher every time by 0.3 to 1.0 points. Two candidate causes, both concrete and
+untested so far: the cycle track wraps HGB in a `RobustScaler` pipeline while the deep track fits
+HGB directly, and the two machines run scikit-learn 1.6.1 and 1.9.1. **One of these numbers has to
+be chosen before the letter is written**; this is not yet settled.
 
 ### Next (Ojaswi)
 
