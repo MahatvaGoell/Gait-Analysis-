@@ -182,9 +182,13 @@ if __name__ == "__main__":
         is_cal = np.array([r["calibration"] for r in rows])
         measured = np.array([r["measured"] for r in rows])
         scored = measured & ~is_cal
+        # Spell the whole accounting out. The old version of this line named only the flagged windows,
+        # which made it read as though 972 - 14 = 781; the calibration walks and the unmeasured
+        # windows account for the rest, and the letter repeated the wrong arithmetic from it.
         print(f"\n### {hypothesis}: {len(graphs)} limb graphs ({dict(dropped)}), "
-              f"{scored.sum()} scored windows of {len(y)} "
-              f"({flagged} dropped for a synthesised terminal window or last cycle)", flush=True)
+              f"{len(y)} windows built, {flagged} dropped for a synthesised terminal window or last "
+              f"cycle, {(~measured).sum()} unmeasured, {(measured & is_cal).sum()} in calibration "
+              f"walks, leaving {scored.sum()} scored", flush=True)
 
         for subject in sorted(set(subject_of)):
             # "all" pools the participant's records; a single record is the control described above,
