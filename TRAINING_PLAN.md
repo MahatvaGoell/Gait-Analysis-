@@ -297,6 +297,29 @@ decides which block is *called* short — by the invariance above it moves no nu
 This does not rest on O5b's probe, which collapses on amputee data. It rests on label
 self-consistency inside one participant, which needs no cross-population transfer.
 
+### Queued: LDA and a random forest have never been run on the cohort the letter reports
+
+Methods says "four classifiers were compared". That is true of `results/cycle_summary.csv`, which has
+HGB, LDA, RF and SVM — but that file is the older, larger cohort, the same one the single-cycle row
+came from before I measured it properly. On the 6176-window cohort the letter actually reports,
+`run_cycle_combined.py`'s `MODELS` holds three entries: SVM, HGB and HGB_tuned. LDA and the random
+forest were never run on it, on any configuration.
+
+So the sentence is literally true and materially misleading: a reader takes "four classifiers" to mean
+four on the reported data. **Fix by running them, not by rewording.** Add `LinearDiscriminantAnalysis`
+(Ledoit–Wolf, as Methods describes) and `RandomForestClassifier(300, max_features="sqrt")` to `MODELS`
+and re-run under both rules. LDA costs nothing and the forest is cheap next to the SVM; the sweep
+should grow by perhaps a third.
+
+Not done tonight only because `run_cycle_combined.py` is mid-run with `--train-on measured` and
+`run_combined_tuning.py` is queued behind it taking its features and scoring from the same module. Do
+it when that chain finishes.
+
+While reading that script: its docstring records that **O3's original finding was seven of eight
+folds**, not eight. The 8-of-8 came later, from O1c's bare-estimator re-run. With the scaler matched it
+is seven again — so the per-fold choice has been 7, 8, 7 across three runs of the same question, which
+is worth knowing before anyone writes "every fold agreed" again.
+
 ### The letter has no figures, and one more thing to decide with the class question
 
 `\includegraphics` appears nowhere in the draft. For a sensor letter that is unusual, and it matters
