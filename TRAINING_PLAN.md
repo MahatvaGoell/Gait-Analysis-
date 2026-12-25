@@ -77,9 +77,21 @@ were affected.
 (`run_cycle_context.py`) never had the bug, because it drops unmeasured windows before calibrating;
 it arrived with `run_cycle_combined.py`, which keeps them so they can serve as predecessors.
 
-**So treat every `+calibration` row in O1b, O1c and the track reconciliation below as stale.** The
-single-window, `history`-only and order-filter rows do not use `calibrate()` and are unaffected. New
+**So treat every `+calibration` row in O1b, O1c and the track reconciliation below as stale.** New
 numbers replace this banner when the re-runs land.
+
+What is *not* affected, checked rather than assumed by looking at which design matrices pass through
+`calibrate()`:
+
+- the single-window, `history`-only and order-filter rows of O1b;
+- **all of O5b**, the direction probe, which never calls `calibrate()` — so 312 of 312 healthy walks
+  and the collapse on the amputee recordings both stand;
+- **the headline rows of O5c**: A-I's best is `SVM + history` and A-II's is `SVM, one cycle`, and
+  neither is calibrated. Only the `+calibration+history` rows of that table move;
+- **O5c's direction conclusion**, because `aligned` beats `opposed` on the uncalibrated rows too.
+
+Those amputee rows do still shift slightly, but for a different reason: they are also being re-run
+with the per-window reliability flags honoured (14 of 792 windows), which was a separate omission.
 
 ### O1b: calibration + 2-window history combined (`results/cycle_combined_summary.csv`) — done
 
