@@ -1,5 +1,21 @@
 # M3: FMG-only deep models
 
+## Status under the three-model plan
+
+The primary work is the calibrated, per-cycle HGB comparison for the healthy
+participants and the two existing amputee participants. The CNN and TCN runs
+below are reproducible benchmarks. The TCN measures event detection separately
+from the per-cycle classifiers.
+
+The healthy CNN input comparison is complete:
+`python -m study1.deep.run_representations` compares raw FMG, separate thigh
+compartment streams and time-frequency inputs on the same held-out participants.
+Its outputs are `results/deep_representations_*.csv`. Neither new representation
+improved balanced accuracy over the matched raw CNN. The current priority is
+amputee label review and dataset preparation for the HGB models.
+
+## Reproducing the earlier deep benchmarks
+
 From the repository root, install `requirements.txt` (PyTorch is required). The
 reference runs used Python 3.12, PyTorch 2.15.0 CPU, NumPy 2.3.5, and scikit-learn 1.9.1.
 
