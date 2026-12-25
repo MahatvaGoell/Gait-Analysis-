@@ -297,14 +297,61 @@ decides which block is *called* short — by the invariance above it moves no nu
 This does not rest on O5b's probe, which collapses on amputee data. It rests on label
 self-consistency inside one participant, which needs no cross-population transfer.
 
-### Check before submission: the bibliography font
+### Blocking before submission: the letter is in the wrong document class
 
-The letter fits four pages only with the bibliography at `\scriptsize` rather than `\footnotesize`.
-That was the last 169 characters' worth of overflow and nothing in the body would give it up without
-losing a result. IEEE Sensors Letters may require a minimum size for references, so **this needs
-checking against the template**; if it is not allowed, about 200 characters of body prose have to go
-instead, and the easiest candidates are the future-work clause in the insole paragraph and the
-order-filter sentence.
+I checked the bibliography-font question against the journal, and the answer made the question moot.
+The draft is `\documentclass[journal]{IEEEtran}`. **IEEE Sensors Letters requires its own class,
+`IEEE_lsens`**, and its information-for-authors page says manuscripts must use "the double-column
+style template for IEEE Sensors Letters". The template's own source notes say the text size is 9 pt
+and is "the default, and only" size, that margins and column widths must not be adjusted, that
+font-altering packages must not be used, that tables are `\scriptsize` by default, and that coloured
+hyperlinks can lead to rejection (ours are `hidelinks`, so that one is already fine).
+
+Three consequences:
+
+1. **`IEEE_lsens.cls` is not in tectonic's bundle** — I confirmed this by compiling a one-line
+   document against it, and it is not on CTAN. It ships inside IEEE's template package, which needs an
+   IEEE Author Center or Overleaf account to download. **Someone with an account has to fetch it**;
+   I cannot, and I will not run a class file pulled from an unofficial mirror.
+2. **The page-fitting work has to be redone in that class and may not be needed.** The body is
+   currently set at 10 pt (IEEEtran `journal`) against the template's 9 pt, so the same text takes
+   less room there. The `\scriptsize` bibliography was a 169-character fix for an overflow that the
+   correct class may not produce at all. Every length decision made so far — dropping Table III,
+   dropping two duplicated rows, the tightened float spacing — should be reconsidered once it compiles
+   in `IEEE_lsens`, and the float/caption `\setlength` block in our preamble probably has to go,
+   because it is exactly the kind of spacing change the template forbids.
+3. **References sit in a single column.** The authors' page says the 4-page limit "includes a minimum
+   of single column restricted for references". It does not say whether figures, tables and references
+   count toward the four pages, and I could not find that stated anywhere, so do not assume either way.
+
+The limit itself is confirmed at **4 double-column pages**, with no overlength charges and no
+exceptions — longer papers are redirected to IEEE Sensors Journal.
+
+### Blocking before submission: the journal's scope rule may exclude this letter as written
+
+The same page says: submissions focusing "solely on AI/ML algorithms, data analysis, or signal
+processing -- without a demonstrated and measurable impact on sensor devices or sensor systems" are
+out of scope.
+
+Read strictly, our contributions paragraph is exactly that. It promises three things and all three are
+models: a subject-independent healthy model, two subject-dependent amputee models, and a comparison of
+the three. Nothing in it claims a result about the sensor.
+
+The work does have sensor-system results — they are just not where an editor would look:
+
+- A short two-walk calibration recovers most of the between-subject loss (59.0 → 74.6). That is a
+  statement about FSR-band coupling varying per user, not about a classifier.
+- The band alone resolves walking direction in 312 of 312 healthy walks and in none of the 42 amputee
+  walks, every amputee margin falling below the weakest 5 % of healthy ones. That is a measured limit
+  of the sensor on an amputated limb.
+- Inter-limb CoP agreement is 98.2 % healthy against 8.3 % amputee, which says what the instrumented
+  insole can and cannot be trusted to label.
+
+**This needs a decision, not an edit from me.** Either the letter leads with the sensor findings and
+reports the models as evidence for them, or it goes to IEEE Sensors Journal, which has no such
+restriction and no 4-page limit. I have added the calibration finding to the contributions sentence
+because it is true of this work either way, but the larger reframe is a judgement call about the
+paper's argument and should not be made while everyone is asleep.
 
 Space was also reclaimed by dropping two table rows that duplicated prose or another table: the
 tuned CNN row of Table II, whose figure is in the sentence directly below it, and the "H (same
