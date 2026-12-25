@@ -29,7 +29,9 @@ chance whatever the direction, and whatever accuracy survives should sit in GI a
 depend on the direction at all. The GI and GT recalls are the part of this table that no labelling
 question can touch.
 
-Limb roles are unconfirmed, so sides are reported as L, R and both pooled.
+Limb roles are unconfirmed, so sides are reported as L, R and both pooled. Windows the builder flags
+as partly synthesised are removed exactly as in `run_amputee_models.py`, so the two tables score the
+same amputee windows.
 
 Run:  python -m study1.cycle.run_cross_population   ->  results/cycle_cross_population_*.csv
 """
@@ -47,7 +49,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from common.evaluate import confusion, scores  # noqa: E402
 from common.labels import CLASSES, directions, walk_order  # noqa: E402
-from study1.cycle.run_amputee_models import DATASET, HYPOTHESES, directions_from  # noqa: E402
+from study1.cycle.run_amputee_models import (  # noqa: E402
+    DATASET, HYPOTHESES, directions_from, drop_flagged_windows)
 from study1.cycle.run_cycle_combined import MODELS, build, eligible  # noqa: E402
 from study1.cycle.run_cycle_context import calibrate  # noqa: E402
 
@@ -86,7 +89,7 @@ if __name__ == "__main__":
     h_rows = build(healthy_graphs, h_dirs)          # the expensive step; built once
     h = parts(h_rows)
 
-    per_band = lambda X, ref: calibrate(X, h["bands"], h["is_cal"], ref_from=ref)
+    per_band = lambda X, ref: calibrate(X, h["bands"], h["is_cal"], h["measured"], ref_from=ref)
     X_train = combined(h, per_band)
     y_train = np.array([r["label"] for r in h_rows], dtype=object)
     fit_on = h["measured"] & ~h["is_cal"]
@@ -106,6 +109,7 @@ if __name__ == "__main__":
         a_dirs = directions_from(order, first_walk)
         graphs, _ = eligible(all_amputee, a_dirs)
         a_rows = build(graphs, a_dirs)
+        flagged = drop_flagged_windows(a_rows, graphs)   # synthesised terminal windows, as in A-I/A-II
         a = parts(a_rows)
         y = np.array([r["label"] for r in a_rows], dtype=object)
         subject_of = np.array([r["subject"] for r in a_rows])
@@ -114,9 +118,10 @@ if __name__ == "__main__":
 
         designs = {
             "healthy scaling": combined(a, lambda X, _ref: (X - h_mean) / (h_sd + 1e-6)),
-            "own calibration": combined(a, lambda X, ref: calibrate(X, a["bands"], a["is_cal"], ref_from=ref)),
+            "own calibration": combined(a, lambda X, ref: calibrate(X, a["bands"], a["is_cal"], a["measured"], ref_from=ref)),
         }
-        print(f"\n### {hypothesis}: {scored.sum()} scored amputee windows of {len(y)}", flush=True)
+        print(f"\n### {hypothesis}: {scored.sum()} scored amputee windows of {len(y)} "
+              f"({flagged} dropped for a synthesised terminal window or last cycle)", flush=True)
 
         for model_name in ("SVM", "HGB_tuned"):
             model = MODELS[model_name]()

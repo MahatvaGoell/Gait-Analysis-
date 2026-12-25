@@ -200,9 +200,9 @@ if __name__ == "__main__":
     # Calibration standardises per band using that band's calibration windows. The predecessors are
     # standardised with the statistics of the measured windows (ref_from=F) so a difference is taken
     # between two quantities on the same scale, exactly as in run_cycle_context.py.
-    Fc = calibrate(F, bands, is_cal)
-    P1c = calibrate(P1, bands, is_cal, ref_from=F)
-    P2c = calibrate(P2, bands, is_cal, ref_from=F)
+    Fc = calibrate(F, bands, is_cal, measured)
+    P1c = calibrate(P1, bands, is_cal, measured, ref_from=F)
+    P2c = calibrate(P2, bands, is_cal, measured, ref_from=F)
 
     use1 = (ok1 & measured)[:, None]
     use2 = (ok2 & measured)[:, None]

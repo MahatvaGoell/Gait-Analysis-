@@ -49,6 +49,11 @@ healthy walks correctly but its separation collapses on the amputee recordings, 
 conclusion above rests on; the conclusion rests on label self-consistency within a participant, which
 needs no cross-population transfer at all.
 
+Windows the builder flags as partly synthesised -- a terminal window whose rest point is at or
+before the last stance, or a GT start inferred from the other limb's rhythm, and in that case the last
+cycle too -- are removed from training and scoring the same way a gap-filled window is. Ignoring those
+flags would have scored boundaries the data set itself marks as unreliable.
+
 Limb roles are not assigned here either. Which band sits on the residual limb is also unconfirmed, so
 sides are reported as L and R and as both pooled, and the amputated/intact naming is left to be
 applied once the supervisor confirms it. Nothing downstream reads this file.
@@ -99,6 +104,32 @@ def directions_from(order: dict, first_walk: dict[str, str]) -> dict[tuple, str]
     return out
 
 
+def drop_flagged_windows(rows: list[dict], graphs: list[dict]) -> int:
+    """Honour the per-window reliability flags the amputee builder sets.
+
+    `common/build_dataset.py` marks a limb recording's terminal window when the rest point is at or
+    before the end of the last stance, or when the GT start was inferred from the other limb's rhythm
+    rather than read from this limb's CoP, and marks the last cycle as well in the inferred case. The
+    window boundary is then partly synthesised, so those windows are no more trustworthy than one
+    containing gap-filled samples and are removed the same way, by clearing `measured`, which takes
+    them out of both training and scoring.
+
+    cycle_windows yields twelve windows per recording: position 0 is GI, 1..10 are steps 2..11, and
+    position 11 is GT.
+    """
+    dropped = 0
+    for row in rows:
+        graph = graphs[row["graph"]]
+        last_cycle = bool(graph.get("exclude_last_cycle", False))
+        if not row["measured"]:
+            continue
+        if (row["position"] == 11 and (graph.get("exclude_gt", False) or last_cycle)) or \
+           (row["position"] == 10 and last_cycle):
+            row["measured"] = False
+            dropped += 1
+    return dropped
+
+
 def design(rows: list[dict]) -> dict[str, np.ndarray]:
     """The three configurations of Model H, built on these rows."""
     bands = np.array([r["band"] for r in rows])
@@ -109,9 +140,9 @@ def design(rows: list[dict]) -> dict[str, np.ndarray]:
     F = np.array([r["f"] for r in rows])
     P1 = np.array([r["prev1"] for r in rows])
     P2 = np.array([r["prev2"] for r in rows])
-    Fc = calibrate(F, bands, is_cal)
-    P1c = calibrate(P1, bands, is_cal, ref_from=F)
-    P2c = calibrate(P2, bands, is_cal, ref_from=F)
+    Fc = calibrate(F, bands, is_cal, measured)
+    P1c = calibrate(P1, bands, is_cal, measured, ref_from=F)
+    P2c = calibrate(P2, bands, is_cal, measured, ref_from=F)
     use1, use2 = (ok1 & measured)[:, None], (ok2 & measured)[:, None]
     flags = np.column_stack([ok1.astype(float), ok2.astype(float)])
     return {
@@ -140,6 +171,7 @@ if __name__ == "__main__":
         dirs = directions_from(order, first_walk)
         graphs, dropped = eligible(all_graphs, dirs)
         rows = build(graphs, dirs)
+        flagged = drop_flagged_windows(rows, graphs)
         configs = design(rows)
 
         subject_of = np.array([r["subject"] for r in rows])
@@ -151,7 +183,8 @@ if __name__ == "__main__":
         measured = np.array([r["measured"] for r in rows])
         scored = measured & ~is_cal
         print(f"\n### {hypothesis}: {len(graphs)} limb graphs ({dict(dropped)}), "
-              f"{scored.sum()} scored windows of {len(y)}", flush=True)
+              f"{scored.sum()} scored windows of {len(y)} "
+              f"({flagged} dropped for a synthesised terminal window or last cycle)", flush=True)
 
         for subject in sorted(set(subject_of)):
             # "all" pools the participant's records; a single record is the control described above,

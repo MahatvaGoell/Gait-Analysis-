@@ -58,13 +58,22 @@ def build(graphs, dirs):
     return rows
 
 
-def calibrate(F: np.ndarray, bands: np.ndarray, is_cal: np.ndarray, ref_from: np.ndarray | None = None) -> np.ndarray:
-    """Standardise F per band with the calibration windows of ref_from (default F itself)."""
+def calibrate(F: np.ndarray, bands: np.ndarray, is_cal: np.ndarray, measured: np.ndarray,
+              ref_from: np.ndarray | None = None) -> np.ndarray:
+    """Standardise F per band with the measured calibration windows of ref_from (default F itself).
+
+    `measured` is required rather than optional because leaving it out is a silent error: a
+    calibration walk contains gap-filled windows like any other walk, and those windows were entering
+    every band's mean and SD until Mahatva spotted it. On the healthy set that was 24 of 732
+    calibration windows, which AGENTS.md says are to be left out. The argument is positional so that
+    no call site can forget it.
+    """
     R = F if ref_from is None else ref_from
+    usable = is_cal & measured
     out = np.empty_like(F)
     for band in set(bands):
         m = bands == band
-        ref = R[m & is_cal] if (m & is_cal).sum() >= 10 else R[m]
+        ref = R[m & usable] if (m & usable).sum() >= 10 else R[m & measured]
         out[m] = (F[m] - ref.mean(0)) / (ref.std(0) + 1e-6)
     return out
 
@@ -81,7 +90,12 @@ if __name__ == "__main__":
     trials = np.array([r["trial"] for r in rows]); y = np.array([r["label"] for r in rows])
     is_cal = np.array([r["calibration"] for r in rows])
     F = np.array([r["f"] for r in rows]); P = np.array([r["f_prev"] for r in rows])
-    Fc, Pc = calibrate(F, bands, is_cal), calibrate(P, bands, is_cal, ref_from=F)   # P uses the statistics of measured windows
+    # This script drops unmeasured windows above, before calibrating, so every remaining row is
+    # measured and the mask is all true. run_cycle_combined.py keeps them as predecessors and so had
+    # to be fixed separately.
+    all_measured = np.ones(len(rows), bool)
+    Fc = calibrate(F, bands, is_cal, all_measured)
+    Pc = calibrate(P, bands, is_cal, all_measured, ref_from=F)   # P uses measured-window statistics
     prev_ok = np.array([r["prev_measured"] for r in rows])
     D, Dc = np.where(prev_ok[:, None], F - P, 0.0), np.where(prev_ok[:, None], Fc - Pc, 0.0)
     print(f"{len(y)} measured windows; {is_cal.sum()} in calibration walks (never scored); test windows per class:",

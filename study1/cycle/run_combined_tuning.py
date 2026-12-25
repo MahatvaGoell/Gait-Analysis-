@@ -99,9 +99,9 @@ if __name__ == "__main__":
     F = np.array([r["f"] for r in rows])
     P1 = np.array([r["prev1"] for r in rows])
     P2 = np.array([r["prev2"] for r in rows])
-    Fc = calibrate(F, bands, is_cal)
-    P1c = calibrate(P1, bands, is_cal, ref_from=F)
-    P2c = calibrate(P2, bands, is_cal, ref_from=F)
+    Fc = calibrate(F, bands, is_cal, measured)
+    P1c = calibrate(P1, bands, is_cal, measured, ref_from=F)
+    P2c = calibrate(P2, bands, is_cal, measured, ref_from=F)
     use1, use2 = (ok1 & measured)[:, None], (ok2 & measured)[:, None]
     X = np.column_stack([Fc, np.where(use1, Fc - P1c, 0.0), np.where(use2, Fc - P2c, 0.0),
                          ok1.astype(float), ok2.astype(float)])
