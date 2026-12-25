@@ -43,11 +43,11 @@ def trial_key(graph):
     return graph["subject"], graph["record"], graph["trial"]
 
 
-def prepare_graphs(graphs, dirs):
+def prepare_graphs(graphs, dirs=None):
     """Screen label eligibility and measured standing baselines before feature extraction."""
     accepted, excluded = [], Counter()
     for graph in graphs:
-        if dirs[trial_key(graph)] not in WALK_DIRECTIONS:
+        if dirs is not None and dirs[trial_key(graph)] not in WALK_DIRECTIONS:
             excluded["ambiguous_direction_limb_graphs"] += 1
             continue
         rise = graph["rise"]

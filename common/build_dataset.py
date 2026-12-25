@@ -13,6 +13,7 @@ CoP and vGRF are not stored; they are never a model input.
 Run:  python -m common.build_dataset        ->  datasets/healthy_graphs.pkl
       python -m common.build_dataset --amputee-review -> datasets/amputee_review_inventory.csv
       python -m common.build_dataset --amputee-labels REVIEWED.csv -> datasets/amputee_graphs.pkl
+      python -m common.build_dataset --amputee-phases REVIEWED.csv -> datasets/amputee_phase_graphs.pkl
 """
 from __future__ import annotations
 
@@ -139,11 +140,12 @@ def complete_amputee_review(rows: list[dict], protocol: dict) -> list[dict]:
     return completed
 
 
-def read_amputee_approvals(path: Path, protocol: dict | None = None) -> dict:
+def read_amputee_approvals(path: Path, protocol: dict | None = None, *, phase_only: bool = False) -> dict:
     """Load explicit review decisions. Blank and excluded rows do not enter training."""
     with path.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
-        missing = set(REVIEW_FIELDS) - set(reader.fieldnames or ())
+        required = REVIEW_FIELDS[:5] if phase_only else REVIEW_FIELDS
+        missing = set(required) - set(reader.fieldnames or ())
         if missing:
             raise ValueError(f"Missing review columns: {', '.join(sorted(missing))}")
         rows = list(reader)
@@ -159,6 +161,11 @@ def read_amputee_approvals(path: Path, protocol: dict | None = None) -> dict:
         decision = row["decision"].strip().lower()
         if decision in {"", "exclude"}:
             continue
+        if phase_only:
+            if decision != "approve":
+                raise ValueError(f"{key}: unknown review decision")
+            approvals[key] = None
+            continue
         direction = row["walking_direction"].strip().lower()
         role = row["limb_role"].strip().lower()
         if (decision != "approve" or direction not in DIRECTION_FLIP
@@ -173,9 +180,9 @@ def read_amputee_approvals(path: Path, protocol: dict | None = None) -> dict:
     return approvals
 
 
-def build_amputee(reviewed: Path, protocol: dict | None = None) -> list[dict]:
+def build_amputee(reviewed: Path, protocol: dict | None = None, *, phase_only: bool = False) -> list[dict]:
     """Build only reviewed cuts, with signal flags preserved for window screening."""
-    approvals = read_amputee_approvals(reviewed, protocol)
+    approvals = read_amputee_approvals(reviewed, protocol, phase_only=phase_only)
     missing = set(AMPUTEE) - {key[0] for key in approvals}
     if missing:
         raise ValueError(f"No approved limb recordings for {', '.join(sorted(missing))}")
@@ -216,21 +223,24 @@ def build_amputee(reviewed: Path, protocol: dict | None = None) -> list[dict]:
                     or not ends[-1] < len(times)):
                 raise ValueError(f"{review_key}: reviewed onset or stances are out of order")
             inferred_terminal = cut.get("GT_start_kind") == "landing_time_from_other_limb_rhythm"
-            direction, role = approvals[review_key]
             metadata = (protocol or {}).get(subject, {})
             fmg = values[:, :8].astype(np.float32)
-            graphs.append({
+            graph = {
                 "subject": subject, "record": record, "trial": trial, "side": side,
-                "walking_direction": direction, "limb_role": role, "population": subject,
-                "amputation_level": metadata.get("amputation_level"),
-                "prosthesis_type": metadata.get("prosthesis_type"),
+                "population": subject,
                 "fmg": fmg, "estimated": estimated[:, :8].copy(),
                 "rise": rise, "valleys": valleys + [ends[-1]], "peaks": peaks,
                 "rest": rest, "n": len(times),
                 "exclude_gt": inferred_terminal or rest <= ends[-1],
                 "exclude_last_cycle": inferred_terminal,
                 "baseline": np.nanmedian(fmg[max(0, rise - BASELINE_SAMPLES):rise], axis=0),
-            })
+            }
+            if not phase_only:
+                direction, role = approvals[review_key]
+                graph.update(walking_direction=direction, limb_role=role,
+                             amputation_level=metadata.get("amputation_level"),
+                             prosthesis_type=metadata.get("prosthesis_type"))
+            graphs.append(graph)
     if remaining:
         raise ValueError(f"Approved recordings missing from phase cuts: {sorted(remaining)}")
     return graphs
@@ -243,6 +253,8 @@ def main() -> None:
                       help="Write an inventory of candidate cuts for manual review.")
     mode.add_argument("--amputee-labels", type=Path, metavar="REVIEWED.csv",
                       help="Build the amputee dataset from explicit review decisions.")
+    mode.add_argument("--amputee-phases", type=Path, metavar="REVIEWED.csv",
+                      help="Build the direction-independent dataset from segmentation approvals.")
     parser.add_argument("--confirmed-protocol", type=Path, metavar="CONFIRMED.json",
                         help="Fill reviewed amputee rows from confirmed block starts and affected sides.")
     args = parser.parse_args()
@@ -260,14 +272,16 @@ def main() -> None:
             writer.writerows(rows)
         print(f"{len(rows)} limb records for manual review -> {path.relative_to(ROOT)}")
         return
-    if args.amputee_labels:
+    reviewed = args.amputee_labels or args.amputee_phases
+    if reviewed:
+        phase_only = args.amputee_phases is not None
         try:
             protocol = (json.loads(args.confirmed_protocol.read_text(encoding="utf-8-sig"))
                         if args.confirmed_protocol else None)
-            graphs = build_amputee(args.amputee_labels, protocol)
+            graphs = build_amputee(reviewed, protocol, phase_only=phase_only)
         except (OSError, ValueError) as exc:
             parser.exit(1, f"Amputee dataset not built: {exc}\n")
-        path = OUT / "amputee_graphs.pkl"
+        path = OUT / ("amputee_phase_graphs.pkl" if phase_only else "amputee_graphs.pkl")
         temp = path.with_suffix(".tmp")
         with temp.open("wb") as handle:
             pickle.dump(graphs, handle)

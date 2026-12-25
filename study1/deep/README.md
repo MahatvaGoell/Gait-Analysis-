@@ -189,6 +189,34 @@ limb's rhythm, it also leaves out the final walking cycle, which shares the
 uncertain boundary. The earlier supported windows stay eligible. The results
 count terminal exclusions separately from missing or estimated FMG.
 
+### Four-class amputee case studies
+
+The separate four-class analysis uses the reviewed segmentation and reports
+GI, steady walking, transition and GT. It groups short and long as steady
+walking and groups both transition directions. Use:
+
+```text
+python -m common.amputee_labels
+python -m common.build_dataset --amputee-phases datasets/amputee_review_template.csv
+python -m study1.deep.run_amputee_four_class
+```
+
+No direction or affected side is assigned. A trial standing baseline and
+history from the same side supply the features. There is no separate amputee
+calibration walk selection. Each physical walk, including both sides when
+available, goes into one of five test folds for that participant. The same
+windows are scored by a four-class HGB trained on healthy participants and by
+the participant's personalized HGB. Left and right scores refer to recording
+side. Unmeasured FMG and uncertain terminal windows are excluded, and eligible
+GT windows end at the recorded rest point.
+
+`results/deep_amputee_four_class_*.csv` holds metrics, class support,
+confusion matrices, exclusion counts and the test walk manifest. The
+personalized estimators refitted on all eligible walks are saved under
+`datasets/` for later experiments. Held-out metrics come from the fold
+models. The recorded segmentation supplies phase boundaries, so these are
+per-cycle case studies on these two participants.
+
 ### Completed CNN input comparison
 
 The healthy CNN input comparison is complete:

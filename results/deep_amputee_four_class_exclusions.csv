@@ -1,0 +1,3 @@
+subject,approved_limb_recordings,excluded_unmeasured_baseline_limb_recordings,excluded_uncertain_terminal_windows,excluded_unmeasured_signal_windows
+Sub01_A,38,0,8,0
+Sub02_A,43,0,6,0
