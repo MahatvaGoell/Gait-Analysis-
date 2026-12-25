@@ -117,10 +117,22 @@ Two numbers still differ slightly on the same windows with the same settings
 | history only, LOSO | 70.46 ± 5.81 | 70.8 ± 6.4 |
 | calibration only, LOSO | 65.12 ± 7.08 | 65.8 ± 6.5 |
 
-The cycle track is higher every time by 0.3 to 1.0 points. Two candidate causes, both concrete and
-untested so far: the cycle track wraps HGB in a `RobustScaler` pipeline while the deep track fits
-HGB directly, and the two machines run scikit-learn 1.6.1 and 1.9.1. **One of these numbers has to
-be chosen before the letter is written**; this is not yet settled.
+The cycle track is higher every time by 0.3 to 1.0 points. Two causes were proposed; one is now
+ruled out.
+
+*Not the scaler.* The cycle track wraps HGB in a `RobustScaler` pipeline and the deep track fits HGB
+directly. Run head to head on the same 6,176 windows with the same settings, this makes no
+difference at all: 75.46 ± 6.70 with the scaler against 75.44 ± 7.09 without. That is expected, since
+a tree split is invariant to a monotone rescaling of a feature; the scaler was never doing anything.
+
+*Probably the library version.* The two machines run scikit-learn 1.6.1 (cycle) and 1.9.1 (deep),
+and `HistGradientBoostingClassifier` is the one estimator both tracks share. That is the only
+remaining difference we have identified between the two runs; the feature construction, the
+calibration-walk count (708 windows on both sides) and the eligible-window set now all match.
+
+**One number has to be chosen before the letter is written, and this is not settled.** The cheapest
+test is for one of us to re-run the primary config on the other's scikit-learn version; whichever
+way it falls, the letter should name the version it used.
 
 ### Next (Ojaswi)
 
