@@ -25,6 +25,25 @@ calibrated plus history feature array from `representations`. Its recorded score
 come from separate out-of-fold models. Cycle boundaries are provided by the
 reference annotations, so this measures per-cycle classification.
 
+### Amputee label handoff and preflight
+
+1. Run `python -m common.build_dataset --amputee-review`. Save a separate
+   reviewed copy of `datasets/amputee_review_inventory.csv`. Set `decision` to
+   `approve` or `exclude`. For approved rows, enter `short_to_long` or
+   `long_to_short` in `walking_direction`, and `amputated` or `intact` in
+   `limb_role`. If a cutoff needs correction, update the source cut table before
+   approving the row. Blank decisions stay out of training.
+2. Run `python -m common.build_dataset --amputee-labels path/to/reviewed.csv`.
+   This checks the approved boundaries against the original signal exports and
+   writes `datasets/amputee_graphs.pkl`.
+3. Run `python -m study1.deep.run_amputee_hgb --preflight` to check calibration
+   coverage, available trials and class support in the training folds.
+4. Run `python -m study1.deep.run_amputee_hgb` with the healthy HGB estimator
+   available. It scores that estimator with each person's calibration and compares
+   it with a separately fitted personalized HGB on the same held-out whole walks.
+   Results include each participant's combined score and scores by limb role.
+   The personalized estimators are local files under `datasets/`.
+
 ### Completed CNN input comparison
 
 The healthy CNN input comparison is complete:

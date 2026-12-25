@@ -12,6 +12,7 @@ CoP and vGRF are not stored; they are never a model input.
 
 Run:  python -m common.build_dataset        ->  datasets/healthy_graphs.pkl
       python -m common.build_dataset --amputee-review -> datasets/amputee_review_inventory.csv
+      python -m common.build_dataset --amputee-labels REVIEWED.csv -> datasets/amputee_graphs.pkl
 """
 from __future__ import annotations
 
@@ -32,6 +33,7 @@ HEALTHY = [name for name in sorted(SUBJECTS) if name.endswith("_H")]
 AMPUTEE = [name for name in sorted(SUBJECTS) if name.endswith("_A")]
 STEPS = ["S1", "S2", "S3", "S4", "S5", "T", "L1", "L2", "L3", "L4", "L5"]
 BASELINE_SAMPLES = 50
+REVIEW_FIELDS = ("subject", "record", "trial", "side", "decision", "walking_direction", "limb_role")
 
 
 def read_rows(path: Path) -> list[dict]:
@@ -104,14 +106,106 @@ def amputee_review_inventory() -> list[dict]:
                 "existing_notes": cut.get("review_notes", ""),
                 "unresolved_reason": cut.get("unresolved_reason", ""),
                 "data_checks": "; ".join(issues),
+                "decision": "", "walking_direction": "", "limb_role": "",
             })
     return inventory
 
 
+def read_amputee_approvals(path: Path) -> dict:
+    """Load explicit review decisions. Blank and excluded rows do not enter training."""
+    approvals = {}
+    seen, directions, roles = set(), {}, {}
+    with path.open(encoding="utf-8-sig", newline="") as handle:
+        reader = csv.DictReader(handle)
+        missing = set(REVIEW_FIELDS) - set(reader.fieldnames or ())
+        if missing:
+            raise ValueError(f"Missing review columns: {', '.join(sorted(missing))}")
+        for row in reader:
+            key = row["subject"].strip(), row["record"].strip(), int(row["trial"]), row["side"].strip().upper()
+            if key in seen or key[0] not in AMPUTEE or key[3] not in {"L", "R"}:
+                raise ValueError(f"Duplicate or invalid review key: {key}")
+            seen.add(key)
+            decision = row["decision"].strip().lower()
+            if decision in {"", "exclude"}:
+                continue
+            direction = row["walking_direction"].strip().lower()
+            role = row["limb_role"].strip().lower()
+            if (decision != "approve" or direction not in {"short_to_long", "long_to_short"}
+                    or role not in {"amputated", "intact"}):
+                raise ValueError(f"{key}: approval needs a walking direction and a limb role")
+            if directions.setdefault(key[:3], direction) != direction:
+                raise ValueError(f"{key[:3]}: both limbs must have the same walking direction")
+            limb = key[0], key[3]
+            if roles.setdefault(limb, role) != role:
+                raise ValueError(f"{limb}: limb role differs across approved recordings")
+            approvals[key] = direction, role
+    return approvals
+
+
+def build_amputee(reviewed: Path) -> list[dict]:
+    """Build only reviewed cuts, with signal flags preserved for window screening."""
+    approvals = read_amputee_approvals(reviewed)
+    missing = set(AMPUTEE) - {key[0] for key in approvals}
+    if missing:
+        raise ValueError(f"No approved limb recordings for {', '.join(sorted(missing))}")
+    graphs = []
+    remaining = set(approvals)
+    for subject in AMPUTEE:
+        source_root, graphs_root = SUBJECTS[subject]
+        stances = {}
+        for row in read_rows(graphs_root / "stance_segments.csv"):
+            key = row["record"], int(row["trial"]), row["side"]
+            stances.setdefault(key, []).append(row)
+        for cut in read_rows(graphs_root / "phase_cuts.csv"):
+            record, trial, side = key = cut["record"], int(cut["trial"]), cut["side"]
+            review_key = subject, *key
+            if review_key not in approvals:
+                continue
+            if review_key not in remaining:
+                raise ValueError(f"Duplicate phase cut for {review_key}")
+            remaining.remove(review_key)
+            steps = stances.get(key, [])
+            if cut["status"] != "cop_valley_cut" or sorted(row["step"] for row in steps) != sorted(STEPS):
+                raise ValueError(f"{review_key}: approved cut needs all eleven stances")
+            indexed = {row["step"]: row for row in steps}
+            steps = [indexed[name] for name in STEPS]
+            valleys = [int(row["cop_valley_sample"]) for row in steps]
+            peaks = [int(row["cop_peak_sample"]) for row in steps]
+            ends = [int(row["next_valley_sample"]) for row in steps]
+            rise = int(cut["GI_start_sample"])
+            path = source_root / record / f"trial_{trial:02d}_{side.lower()}_segmented.csv"
+            times, values, estimated = parse_csv(path)
+            rest_s = float(cut["rest_s"])
+            if not np.isfinite(rest_s) or not times[0] <= rest_s <= times[-1] + 0.005:
+                raise ValueError(f"{review_key}: reviewed rest time is outside the recording")
+            rest = int(np.argmin(np.abs(times - rest_s)))
+            if (not 0 < rise <= valleys[0]
+                    or not all(a < p < b for a, p, b in zip(valleys, peaks, ends))
+                    or ends[:-1] != valleys[1:]
+                    or not ends[-1] < rest < len(times)):
+                raise ValueError(f"{review_key}: reviewed onset, stances or rest are out of order")
+            direction, role = approvals[review_key]
+            fmg = values[:, :8].astype(np.float32)
+            graphs.append({
+                "subject": subject, "record": record, "trial": trial, "side": side,
+                "walking_direction": direction, "limb_role": role, "population": subject,
+                "fmg": fmg, "estimated": estimated[:, :8].copy(),
+                "rise": rise, "valleys": valleys + [ends[-1]], "peaks": peaks,
+                "rest": rest, "n": len(times),
+                "baseline": np.nanmedian(fmg[max(0, rise - BASELINE_SAMPLES):rise], axis=0),
+            })
+    if remaining:
+        raise ValueError(f"Approved recordings missing from phase cuts: {sorted(remaining)}")
+    return graphs
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--amputee-review", action="store_true",
-                        help="Write an inventory of candidate cuts for manual review.")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--amputee-review", action="store_true",
+                      help="Write an inventory of candidate cuts for manual review.")
+    mode.add_argument("--amputee-labels", type=Path, metavar="REVIEWED.csv",
+                      help="Build the amputee dataset from explicit review decisions.")
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True)
     if args.amputee_review:
@@ -124,6 +218,20 @@ def main() -> None:
             writer.writeheader()
             writer.writerows(rows)
         print(f"{len(rows)} limb records for manual review -> {path.relative_to(ROOT)}")
+        return
+    if args.amputee_labels:
+        try:
+            graphs = build_amputee(args.amputee_labels)
+        except (OSError, ValueError) as exc:
+            parser.exit(1, f"Amputee dataset not built: {exc}\n")
+        path = OUT / "amputee_graphs.pkl"
+        temp = path.with_suffix(".tmp")
+        with temp.open("wb") as handle:
+            pickle.dump(graphs, handle)
+        temp.replace(path)
+        for subject in AMPUTEE:
+            print(f"{subject}: {sum(g['subject'] == subject for g in graphs)} approved limb recordings")
+        print(f"Saved {path.relative_to(ROOT)}")
         return
     graphs = build()
     with (OUT / "healthy_graphs.pkl").open("wb") as f:
