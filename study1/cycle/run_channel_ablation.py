@@ -32,8 +32,8 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
-from common.evaluate import confusion, loso_splits, scores  # noqa: E402
-from common.labels import CLASSES, directions  # noqa: E402
+from common.evaluate import loso_splits  # noqa: E402
+from common.labels import directions  # noqa: E402
 import study1.cycle.run_cycle_combined as C  # noqa: E402
 
 RESULTS = ROOT / "results"
@@ -57,13 +57,14 @@ def columns(channels: tuple[int, ...]) -> np.ndarray:
 # S1 rectus femoris, S2 vastus medialis, S3 gracilis/adductor longus, S4 adductor magnus,
 # S5 semitendinosus, S6 biceps femoris, S7 iliotibial tract, S8 vastus lateralis, as the letter lists
 # them. "Anterior 3" is the subset r12's finding points at.
+# Names go into file names through summarise(), so no punctuation in them.
 SUBSETS = {
-    "all 8":                       (0, 1, 2, 3, 4, 5, 6, 7),
-    "anterior 3 (S1,S2,S8)":       (0, 1, 7),
-    "anterior 4 (S1,S2,S7,S8)":    (0, 1, 6, 7),
-    "posterior 4 (S3,S4,S5,S6)":   (2, 3, 4, 5),
-    "alternating 4 (S1,S3,S5,S7)": (0, 2, 4, 6),
-    "S1 alone":                    (0,),
+    "all 8":                  (0, 1, 2, 3, 4, 5, 6, 7),
+    "anterior 3 S1 S2 S8":    (0, 1, 7),
+    "anterior 4 S1 S2 S7 S8": (0, 1, 6, 7),
+    "posterior 4 S3 S4 S5 S6": (2, 3, 4, 5),
+    "spread 4 S1 S3 S5 S7":   (0, 2, 4, 6),
+    "S1 alone":               (0,),
 }
 
 
@@ -73,6 +74,8 @@ if __name__ == "__main__":
                     help="the letter reports scored_only, so that is the default here")
     args = ap.parse_args()
     RESULTS.mkdir(exist_ok=True)
+    C.TRAIN_ON = args.train_on            # summarise() records it in every row
+    C.PREFIX = "cycle_channel_ablation"   # and names the per-subject and confusion files with it
 
     with (ROOT / "datasets" / "healthy_graphs.pkl").open("rb") as fh:
         graphs = pickle.load(fh)
@@ -120,31 +123,14 @@ if __name__ == "__main__":
                 model.fit(X[train], y[train])
                 pred[test] = model.predict(X[test])
 
-            per = {s: scores(y[scored & (subjects == s)], pred[scored & (subjects == s)], CLASSES)
-                   for s in sorted(set(subjects))}
-            ba = np.array([v["balanced_accuracy"] for v in per.values()])
-            f1 = np.array([v["macro_f1"] for v in per.values()])
-            pooled = scores(y[scored], pred[scored], CLASSES)
-            row = {"channels": name, "n_channels": len(channels), "n_features": X.shape[1],
-                   "model": model_name, "train_on": args.train_on,
-                   "balanced_accuracy_mean": round(float(ba.mean()), 1),
-                   "balanced_accuracy_sd": round(float(ba.std(ddof=1)), 1),
-                   "macro_f1_mean": round(float(f1.mean()), 1),
-                   "macro_f1_sd": round(float(f1.std(ddof=1)), 1)}
-            row |= {f"recall_{c}": round(100 * pooled["recall"][c], 1) for c in CLASSES}
+            # Reuse run_cycle_combined.summarise rather than recomputing the statistics here. It is
+            # what wrote the letter's table, so "all 8" is then a true control: any difference is the
+            # channels, not a stray ddof or a missing factor of 100. It also writes the per-subject
+            # and confusion files under PREFIX, which is set to this script's name above.
+            row = C.summarise(name, model_name, "LOSO", y, pred, subjects, scored)
+            row = {"n_channels": len(channels), "n_features": X.shape[1], **row}
             summary.append(row)
-            print(f"  {name:28s} {model_name:10s} {X.shape[1]:4d} feat  "
-                  f"BA {ba.mean():5.1f} +- {ba.std(ddof=1):4.1f}  F1 {f1.mean():5.1f}  "
-                  f"({time.time() - t0:.0f}s)", flush=True)
-
-            tag = f"{name.split(' (')[0].replace(' ', '_')}_{model_name}"
-            with (RESULTS / f"cycle_channel_ablation_{tag}_per_subject.csv").open("w", newline="") as fh:
-                w = csv.writer(fh, lineterminator="\n")
-                w.writerow(["subject", "balanced_accuracy", "macro_f1"])
-                for s, v in per.items():
-                    w.writerow([s, round(v["balanced_accuracy"], 1), round(v["macro_f1"], 1)])
-            with (RESULTS / f"cycle_channel_ablation_{tag}_confusion.csv").open("w", newline="") as fh:
-                csv.writer(fh, lineterminator="\n").writerows(confusion(y[scored], pred[scored], CLASSES))
+            print(f"    ({time.time() - t0:.0f}s, {X.shape[1]} features)", flush=True)
 
     out = RESULTS / "cycle_channel_ablation_summary.csv"
     with out.open("w", newline="") as fh:
