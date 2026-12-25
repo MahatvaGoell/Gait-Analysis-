@@ -656,6 +656,10 @@ participant**, and the data answered the rest (see O5c).
    level and prosthesis type. Nothing in the repository records any of it, and it is needed for
    Table I of the letter and to name the residual and sound limbs. It changes no accuracy: results
    are currently reported per side as L and R and pooled.
-4. Which recordings hold normal-step walking? Until they are found, the normal-step class is missing.
-5. GI and GT definitions: from standing to the first contact, or including the first step(s)?
-6. Are the band and insole on both sides, and does channel 1–8 equal S1–S8?
+4. **One more hand-marked trial (worth asking, cheap):** exactly one recording carries a reviewer's
+   marks, and the cut rule was fitted to reproduce it, so the segmentation has never been checked
+   against a human on a trial it was not fitted to. Three boundaries marked on any one other trial
+   would turn an assumption into a measurement. Everything in both studies is cut by that rule.
+5. Which recordings hold normal-step walking? Until they are found, the normal-step class is missing.
+6. GI and GT definitions: from standing to the first contact, or including the first step(s)?
+7. Are the band and insole on both sides, and does channel 1–8 equal S1–S8?
