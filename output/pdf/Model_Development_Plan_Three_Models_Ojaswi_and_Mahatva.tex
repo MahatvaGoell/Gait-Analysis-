@@ -1,0 +1,424 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,top=2.0cm,bottom=2.0cm,left=1.9cm,right=1.9cm]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{colortbl}
+\usepackage{amsmath}
+\usepackage{lastpage}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{teal1}{HTML}{0E7C7B}
+\definecolor{navy1}{HTML}{1C3144}
+\definecolor{grey1}{HTML}{5A6672}
+\definecolor{rowtint}{HTML}{EEF5F5}
+\definecolor{warnline}{HTML}{C87A2F}
+\definecolor{okline}{HTML}{0E7C7B}
+
+\titleformat{\section}{\color{navy1}\Large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\color{teal1}\large\bfseries}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\color{navy1}\normalsize\bfseries}{\thesubsubsection}{0.6em}{}
+\titlespacing{\section}{0pt}{11pt}{5pt}
+\titlespacing{\subsection}{0pt}{8pt}{3pt}
+\titlespacing{\subsubsection}{0pt}{8pt}{3pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyfoot[L]{\footnotesize\color{grey1} Ojaswi + Mahatva \textbar{} Gait Analysis \textbar{} Model development plan}
+\fancyfoot[R]{\footnotesize\color{grey1}\thepage\ / \pageref{LastPage}}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.12}
+\setlength{\tabcolsep}{4.5pt}
+\newcommand{\hdr}[1]{\textcolor{white}{\bfseries #1}}
+\newcommand{\rowhead}{\rowcolor{navy1}}
+
+\newenvironment{callout}[2][warnline]
+ {\par\medskip\noindent\begin{tabular}{@{}!{\color{#1}\vrule width 3pt}@{\hspace{9pt}}p{0.955\textwidth}@{}}
+  \textbf{\color{#1}#2}\\[2pt] \raggedright }
+ {\end{tabular}\par\medskip}
+
+\setlist[itemize]{leftmargin=1.1em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
+
+\begin{document}
+
+\begin{center}
+{\color{teal1}\rule{\textwidth}{2pt}}\\[10pt]
+{\color{navy1}\Huge\bfseries Model Development Plan}\\[8pt]
+{\color{grey1}\large Three models: one healthy population, two amputee populations}\\[4pt]
+{\color{grey1}\normalsize Thigh FMG, Study 1 \textbar{} Work split for Ojaswi and Mahatva \textbar{} 16 December 2026}\\[6pt]
+{\color{teal1}\rule{\textwidth}{1pt}}
+\end{center}
+
+\vspace{2pt}
+\noindent\colorbox{rowtint}{\parbox{0.975\textwidth}{\small\vspace{3pt}
+\hspace{4pt}\parbox{0.95\textwidth}{\textbf{Scope.} The complete model-building pipeline, from raw
+recordings to final reported numbers. Section~2 reports models already trained, with results stored
+as CSV files in the repository. Stages~0--7 are the work still to be done. Both tracks are executed
+with Claude Code as the coding agent, under the file ownership set out in Section~\ref{sec:split}.\vspace{3pt}}}}
+
+\section{Objective and the three models}
+
+One eight-channel force myography (FMG) band worn on the thigh, sampled at 100\,Hz, must classify six
+gait activities: gait initiation (GI), short-step walking, long-step walking, short-to-long
+transition, long-to-short transition, and gait termination (GT). Centre of pressure (CoP) and
+vertical ground reaction force (vGRF) are used to construct and check the labels. They are never
+model inputs.
+
+\begin{tabularx}{\textwidth}{@{}P{2.3cm}P{3.4cm}P{2.6cm}Y@{}}
+\toprule
+\rowhead \hdr{Model} & \hdr{Population} & \hdr{Subjects today} & \hdr{Purpose} \\
+\midrule
+\rowcolor{rowtint} \textbf{M-H} & Healthy & 8 (Sub01--08\_H) & The reference model. Establishes what the sensor can do on an intact limb and supplies the weights the other two start from. \\
+\textbf{M-A1} & Amputee, level 1 & 1 at most & Does the same pipeline hold when the band sits on a residual limb at the first amputation level? \\
+\rowcolor{rowtint} \textbf{M-A2} & Amputee, level 2 & 1 at most & The same question at the second amputation level, where the remaining musculature differs again. \\
+\bottomrule
+\end{tabularx}
+
+\medskip\noindent
+Two models are not enough on their own. The three are only useful when read against each other, so
+the cross-population experiments of Stage~6 are part of the deliverable, not an extra.
+
+\begin{callout}{Before anything else: the two amputation levels are not recorded anywhere}
+We searched the raw recordings, the dataset builder, every segmentation and refinement script, the
+hand-review JSON files and both manuscript drafts. Nothing states whether \texttt{Sub01\_A} and
+\texttt{Sub02\_A} are transfemoral or transtibial, which side is amputated, or which prosthesis is
+used. The only hint is a future-work line in the conference draft mentioning transfemoral amputees.
+\textbf{M-A1 and M-A2 cannot be defined until the mentor answers this.} Everything else in this plan
+can start immediately; this one item cannot.
+\end{callout}
+
+\section{Where the models stand today}
+
+All numbers are produced by scripts in the repository and written to \texttt{results/}. Eight healthy
+subjects, 7{,}196 measured windows, six classes. BA is balanced accuracy, mean $\pm$ SD over
+subjects. These are the baselines the new work has to beat.
+
+\begin{tabularx}{\textwidth}{@{}YP{2.4cm}P{2.6cm}P{2.6cm}@{}}
+\toprule
+\rowhead \hdr{Model already trained} & \hdr{LOSO BA} & \hdr{Within-subject} & \hdr{Owner} \\
+\midrule
+\rowcolor{rowtint} Per-cycle SVM, 128 shape features + duration & 57.5 $\pm$ 8.1 & 80.5 $\pm$ 6.5 & Ojaswi \\
+\quad + calibration + context, SVM & 67.3 $\pm$ 10.7 & 80.9 $\pm$ 5.9 & Ojaswi \\
+\rowcolor{rowtint} \quad + calibration + context, HGB & \textbf{69.0 $\pm$ 5.4} & 77.4 $\pm$ 6.5 & Ojaswi \\
+\quad + two-window history, HGB & 67.2 $\pm$ 8.0 & --- & Ojaswi \\
+\rowcolor{rowtint} \quad + protocol order filter, HGB & 67.9 $\pm$ 10.5 & --- & Ojaswi \\
+Nested-LOSO tuned HGB & 59.3 $\pm$ 6.5 & --- & Ojaswi \\
+\rowcolor{rowtint} 1D-CNN per cycle, tuned, 3 seeds & 56.1 $\pm$ 7.0 & 70.4 $\pm$ 6.7 & Mahatva \\
+Real time, 300\,ms HGB & 33.9 $\pm$ 4.2 & --- & Mahatva \\
+\rowcolor{rowtint} Causal TCN real time, 400\,ms, tuned & 30.5 $\pm$ 5.4 & 48.9 $\pm$ 1.8 & Mahatva \\
+\bottomrule
+\end{tabularx}
+
+\subsection{What these results already decided for us}
+
+\begin{enumerate}
+\item \textbf{Calibration and context carry the model, not tuning.} Calibration plus context adds
+12--14 BA points. Nested hyper-parameter tuning adds 1--2. The amputee models should therefore be
+built around calibration from the start, not treated as a tuning problem.
+\item \textbf{The classical models still lead.} On matched windows the SVM reaches 57.0 BA against
+56.1 for the tuned CNN, and within subject 79.1 against 70.4. HGB with calibration and context is the
+best model we have at 69.0. \textbf{HGB is the default architecture for all three models}; the deep
+models continue as a parallel investigation, not as the main line.
+\item \textbf{Transitions are the weak point, and the CNN is best at them.} Tuned CNN transition
+recall is 38.1\% and 28.3\% against 20.2\% and 21.0\% for the SVM. This is the one place the deep
+track is clearly earning its keep.
+\item \textbf{Real-time classification is not ready.} At 33.9 BA it cannot be presented as continuous
+classification. It should be framed as event detection, where GI detection is already 89.3\% at
+0.36\,s median delay.
+\end{enumerate}
+
+\section{Stage 0 --- Prerequisites}
+
+No model training starts before these are settled. Each is a question for the mentor.
+
+\begin{tabularx}{\textwidth}{@{}P{0.6cm}YP{3.3cm}@{}}
+\toprule
+\rowhead \hdr{\#} & \hdr{Item} & \hdr{Blocks} \\
+\midrule
+\rowcolor{rowtint} 1 & Amputation level, side, unilateral or bilateral, and prosthesis for \texttt{Sub01\_A} and \texttt{Sub02\_A}. Which two levels do M-A1 and M-A2 cover? & M-A1, M-A2 entirely \\
+2 & How many further amputee subjects, at which level, and by when? & Validation design (Stage~5) \\
+\rowcolor{rowtint} 3 & Walking direction per trial. Labels stay provisional until confirmed. & Every model, all numbers re-run \\
+4 & Where are the normal-step recordings? Without them we continue with six classes, not seven. & Class list \\
+\rowcolor{rowtint} 5 & GI and GT definitions: standing to first contact, or including the first steps? & Label boundaries \\
+6 & Ethics and consent covering the amputee participants. & Use of amputee data \\
+\bottomrule
+\end{tabularx}
+
+\begin{callout}[okline]{What can start now, without any answer}
+Stage~1 labelling of the existing amputee sets, the combined calibration-plus-history model on
+healthy data (Task~O1), and the deep-model repair work (Task~M3). These three fill the time while
+Stage~0 is outstanding.
+\end{callout}
+
+\section{Stage 1 --- Data preparation}
+
+\subsection{Labels}
+Healthy labels exist. The amputee sets are segmented but not labelled. For each amputee limb
+recording: confirm walking direction, check the hand-entered valley positions, and mark the limb as
+amputated or intact.
+
+\begin{callout}{The amputee label pipeline cannot simply copy the healthy one}
+Labels come from CoP valleys read off the insole. A prosthetic foot has a flatter plantar surface and
+a different CoP trace, so valley detection that was tuned on intact feet may place boundaries wrongly.
+The repository already recognises this: amputee recordings are refined without imposing healthy
+timing or bilateral symmetry, and twenty graphs carry hand-entered edges. Every amputee label must be
+reviewed by eye before it reaches a model, and the review decisions recorded.
+\end{callout}
+
+\subsection{Subject metadata}
+A per-subject table is added carrying population, amputation level, side, prosthesis type and time
+since amputation. Without it the data cannot be grouped into M-A1 and M-A2 at all.
+
+\subsection{Dataset build}
+\texttt{common/build\_dataset.py} currently filters on the \texttt{\_H} suffix and writes
+\texttt{datasets/healthy\_graphs.pkl} with 627 limb graphs. It is extended to emit
+\texttt{datasets/amputee\_graphs.pkl} carrying the population tag and the amputated/intact flag per
+limb. The healthy pickle must rebuild byte-identical so that no existing result moves.
+
+\subsection{Exclusions, fixed once and applied everywhere}
+\begin{itemize}
+\item Windows containing estimated (\texttt{*\_imputed}) FMG samples are dropped.
+\item Calibration walks are never scored.
+\item A limb without eleven usable stances stays unresolved and is not used.
+\item Counts of what was excluded and why are reported with every result.
+\end{itemize}
+
+\section{Stage 2 --- Model inputs}
+
+Two input representations, built from the same labelled source, feeding two tracks.
+
+\begin{tabularx}{\textwidth}{@{}P{2.6cm}YP{2.9cm}@{}}
+\toprule
+\rowhead \hdr{Track} & \hdr{Representation} & \hdr{Feeds} \\
+\midrule
+\rowcolor{rowtint} Per cycle & One full cycle, CoP valley to the next valley. Eight FMG channels resampled to 100 points, baseline subtracted. 48 statistical features, 128 shape features, plus the true cycle duration kept separately. & M-H, M-A1, M-A2 (main line) \\
+Real time & Causal windows of 200--400\,ms in original time order, updated every 20\,ms, labelled at the window endpoint. Past samples only. & Event-detection models \\
+\bottomrule
+\end{tabularx}
+
+\medskip\noindent
+\textbf{Two representation experiments} are carried out on top of these, both motivated by the
+shared literature and both aimed at the deep models, which currently trail the classical ones:
+multistream inputs, where each thigh compartment becomes its own stream before concatenation; and a
+time-frequency input in place of raw resampled traces.
+
+\section{Stage 3 --- Model families}
+
+\begin{tabularx}{\textwidth}{@{}P{2.9cm}YP{2.9cm}@{}}
+\toprule
+\rowhead \hdr{Family} & \hdr{Configuration} & \hdr{Role} \\
+\midrule
+\rowcolor{rowtint} HGB & Learning rate 0.03, depth 3, chosen by nested LOSO and now the default. & \textbf{Primary} for all three models \\
+SVM & RBF, tuned C and $\gamma$; the conference baseline. & Second opinion, best within-subject \\
+\rowcolor{rowtint} LDA, RF & Already run. LDA degrades under calibration and context. & Reported once, not developed \\
+1D-CNN & 8 channels $\times$ 100 points, class-weighted loss, 3 seeds, epochs fixed before testing. & Transition recall; parallel line \\
+\rowcolor{rowtint} Causal TCN & 200--400\,ms windows, dilated causal convolutions. & Real-time event detection \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Two additions that go into every model}
+\begin{itemize}
+\item \textbf{Calibration.} The first two walks of each direction per subject are used to adapt the
+model to that person and are then excluded from scoring. This produced the largest single gain we
+have measured.
+\item \textbf{Context.} Features of the previous two windows of the same walk, past data only. This
+is what lifted transition recall from about 20\% to 38\%.
+\end{itemize}
+
+\noindent These two have never been combined in one model. Doing so is Task~O1 and is expected to
+give the best per-cycle result available before any amputee data arrives.
+
+\section{Stage 4 --- Training protocol}
+
+Identical for all three models, so that they can be compared.
+
+\begin{enumerate}
+\item Scaling, feature selection and hyper-parameters are fitted on the training part only, never on
+the held-out subject.
+\item Hyper-parameters are chosen by an inner split over training subjects only.
+\item Class-weighted loss for the deep models. Epochs fixed before testing, or early stopping on an
+inner validation subject, never the test subject.
+\item Three seeds for anything stochastic; mean $\pm$ SD across seeds reported separately from the
+spread across subjects.
+\item Trial integrity: every cycle, every overlapping window and both limbs of one physical trial
+stay in the same split. Neighbouring windows are never split at random.
+\item Subject identity, trial number, time index and expected protocol position are never inputs. The
+model must read FMG, not the protocol.
+\end{enumerate}
+
+\section{Stage 5 --- Validation, and how it differs per model}
+
+\textbf{Leave-one-subject-out (LOSO)} is the main protocol: train on all subjects but one, test on the
+one held out, repeat for all. It answers the only question that matters for a prosthesis, namely
+whether the model works on a person it has never seen. \textbf{Within-subject} with whole trials held
+out is the second protocol.
+
+\begin{callout}{LOSO is not defined for a single subject, and this governs the whole amputee plan}
+With one subject per amputation level, no claim about a new amputee can be made at any accuracy.
+The strategy must therefore follow the subject count, and the count is the mentor's answer to
+question~2 of Stage~0.
+\end{callout}
+
+\begin{tabularx}{\textwidth}{@{}P{2.0cm}P{3.9cm}YP{2.2cm}@{}}
+\toprule
+\rowhead \hdr{Subjects} & \hdr{Training strategy} & \hdr{What may be claimed} & \hdr{Protocol} \\
+\midrule
+\rowcolor{rowtint} 1 & Healthy-pretrained, calibrated on that subject's own first walks & A case study. Nothing about other amputees. & Within-subject, trials held out \\
+2--3 & Healthy-pretrained, fine-tuned on the group & Reportable but fragile; SD will be wide and must be shown & LOSO, stated as preliminary \\
+\rowcolor{rowtint} 4 or more & All three strategies compared: from scratch, fine-tuned, and pooled & A subject-independent result for that amputation level & LOSO, primary \\
+\bottomrule
+\end{tabularx}
+
+\medskip\noindent\textbf{Four subjects per amputation level is the honest minimum} for a
+subject-independent claim. Below that, the amputee models are written up as case studies and labelled
+as such.
+
+\subsection{The amputated and the intact limb are not the same problem}\label{sec:limbside}
+Both limbs are recorded for both amputee subjects. On the amputated side the band sits on the
+residual limb above the socket; on the intact side it sits on an ordinary thigh. These give different
+signals and must not be pooled silently. Three options are tried in order: limb side as an input
+feature; separate models per side; and the intact side treated as healthy data and folded into M-H as
+a check.
+
+\section{Stage 6 --- Cross-population experiments}
+
+The three models are only interpretable against each other. Four experiments, each answering a
+question that will be asked.
+
+\begin{tabularx}{\textwidth}{@{}P{1.2cm}P{4.3cm}Y@{}}
+\toprule
+\rowhead \hdr{} & \hdr{Experiment} & \hdr{Question it answers} \\
+\midrule
+\rowcolor{rowtint} X1 & M-H applied to each amputee group, no adaptation & How far does healthy training carry on its own? \\
+X2 & X1 plus per-subject calibration & Does a short calibration walk close the gap? This is the realistic deployment case. \\
+\rowcolor{rowtint} X3 & One model trained on all populations together, population as a feature & Is a single model better than three separate ones? \\
+X4 & M-A1 applied to the M-A2 group and the reverse & Do the two amputation levels need separate models at all, or is one enough? \\
+\bottomrule
+\end{tabularx}
+
+\medskip\noindent
+X4 is the experiment that tests the mentor's premise directly. If the two levels transfer to each
+other, two amputee models are not needed and we say so.
+
+\section{Stage 7 --- Metrics and reporting}
+
+\begin{itemize}
+\item Balanced accuracy and macro-F1, mean $\pm$ SD over subjects, with per-class recall and the
+confusion matrix for every model.
+\item Real time additionally: detection rate and median delay for GI, the transition and GT, plus
+false switches per trial after the three-window debounce.
+\item Every reported gain carries a subject-level bootstrap 95\% confidence interval. A 12-point gain
+over eight subjects needs an interval, not only a mean.
+\item Every table states its validation protocol. A LOSO number and a within-subject number are never
+placed in the same column.
+\item Results are CSV files written by the scripts, one prefix per track. Never edited by hand, and
+no number is reported that a run did not produce.
+\item Fixed seeds throughout; the dataset version is recorded with every experiment.
+\end{itemize}
+
+\section{Work split}\label{sec:split}
+
+File ownership is unchanged from the existing agreement. To change a file the other person owns, ask
+first. \texttt{common/labels.py} and \texttt{common/evaluate.py} define labels and splits for both
+tracks, so a change there means both tracks re-run.
+
+\begin{tabularx}{\textwidth}{@{}P{2.0cm}Y@{}}
+\toprule
+\rowhead \hdr{Owner} & \hdr{Files} \\
+\midrule
+\rowcolor{rowtint} Ojaswi & \texttt{common/labels.py}, \texttt{common/evaluate.py}, \texttt{study1/cycle/}, \texttt{results/cycle\_*} \\
+Mahatva & \texttt{common/build\_dataset.py}, \texttt{study1/realtime/}, \texttt{study1/deep/}, \texttt{results/realtime\_*}, \texttt{results/deep\_*} \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Ojaswi --- labels, evaluation, and the three per-cycle models}
+
+\begin{tabularx}{\textwidth}{@{}P{1.0cm}P{4.0cm}YP{2.4cm}@{}}
+\toprule
+\rowhead \hdr{} & \hdr{Task} & \hdr{Done when} & \hdr{Depends on} \\
+\midrule
+\rowcolor{rowtint} O1 & Combine calibration with two-window history on healthy data & \texttt{cycle\_combined\_summary.csv} reports LOSO BA with and without each component, gain as a bootstrap CI & Nothing. Start now. \\
+O2 & Label both amputee sets; build the subject metadata table & Reviewed labels and a populated metadata table for \texttt{Sub01\_A}, \texttt{Sub02\_A} & Stage~0 Q1, Q3 \\
+\rowcolor{rowtint} O3 & Carry a population tag through \texttt{common/labels.py} and the split logic in \texttt{common/evaluate.py} & Both tracks can request a population without new split code & O2 \\
+O4 & Train M-H, M-A1, M-A2 with the pipeline fixed by O1 & One table: three models, per-class recall, confusion matrices, protocol stated per row & O1, O3, M1 \\
+\rowcolor{rowtint} O5 & Cross-population experiments X1--X4 & Transfer table against the within-population baselines & O4 \\
+O6 & Limb-side handling of Section~\ref{sec:limbside} & The three options reported side by side & O4 \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Mahatva --- dataset pipeline, real-time and deep models}
+
+\begin{tabularx}{\textwidth}{@{}P{1.0cm}P{4.0cm}YP{2.4cm}@{}}
+\toprule
+\rowhead \hdr{} & \hdr{Task} & \hdr{Done when} & \hdr{Depends on} \\
+\midrule
+\rowcolor{rowtint} M1 & Extend \texttt{build\_dataset.py} past the \texttt{\_H} filter; emit \texttt{amputee\_graphs.pkl} with population and limb flags & Both pickles rebuild from a clean checkout and the healthy LOSO SVM numbers are unchanged & O2 \\
+M2 & Real-time track for all three populations & \texttt{realtime\_population\_summary.csv} holds BA, detection rate, median delay and false switches per population & M1 \\
+\rowcolor{rowtint} M3 & Repair the deep models: multistream by channel group, and a time-frequency input & Both reported against the tuned-CNN baseline of 56.1 LOSO, three seeds & Nothing. Start now. \\
+M4 & Deep models for the three populations, once M3 settles the architecture & \texttt{deep\_population\_summary.csv} beside the HGB numbers & M1, M3 \\
+\rowcolor{rowtint} M5 & Window and channel ablations repeated per population & Table of BA and median delay against window length and channel subset & M2 \\
+\bottomrule
+\end{tabularx}
+
+\begin{callout}[okline]{If M3 does not beat the SVM, that is a result, not a failure}
+A tuned gradient-boosting model beating a CNN on a small, carefully validated dataset is a legitimate
+finding and should be reported as one. The deep track closes at that point and the effort moves to
+the amputee models.
+\end{callout}
+
+\section{Order of work}
+
+\begin{tabularx}{\textwidth}{@{}P{3.2cm}YP{3.4cm}@{}}
+\toprule
+\rowhead \hdr{Step} & \hdr{Runs in parallel} & \hdr{Gate before moving on} \\
+\midrule
+\rowcolor{rowtint} A. Now, unblocked & O1 combined model; M3 deep-model repair; mentor answers Stage~0 & Amputation levels known \\
+B. Labels and data & O2 amputee labels and metadata; O3 population tag; then M1 dataset builder & Both pickles rebuild clean; healthy numbers unmoved \\
+\rowcolor{rowtint} C. The three models & O4 trains M-H, M-A1, M-A2; M2 real time; M4 deep per population & All result CSVs frozen and versioned \\
+D. Comparison & O5 cross-population X1--X4; O6 limb side; M5 ablations & Full comparison table \\
+\rowcolor{rowtint} E. Review & Each person reviews the other's diff; one dataset version approved & Agreed result set \\
+\bottomrule
+\end{tabularx}
+
+\medskip\noindent
+Step~B is the bottleneck. M1 cannot start before O2 finishes, and O4 cannot start before M1
+finishes, so the labelling work sits on the critical path and should be started the day the
+amputation levels are known.
+
+\section{Risks}
+
+\begin{enumerate}
+\item \textbf{Subject count.} One amputee per level supports a case study only. If no further
+recordings arrive, M-A1 and M-A2 are reported as single-subject case studies and the plan says so
+rather than overclaiming.
+\item \textbf{Provisional labels.} Walking direction is still unconfirmed, so every number in
+Section~2 is provisional and may have to be regenerated. Settle this before the three models are
+trained, not after.
+\item \textbf{Amputee label quality.} CoP valleys on a prosthetic foot are less reliable than on an
+intact one. If hand review cannot resolve a recording, it stays out rather than being forced.
+\item \textbf{Deep models may stay behind the classical ones.} Acceptable, and reportable.
+\item \textbf{Two amputee models may turn out to be one.} Experiment~X4 tests this. If the levels
+transfer to each other, we report one amputee model and the reason.
+\end{enumerate}
+
+\vspace{6pt}
+\noindent{\color{teal1}\rule{\textwidth}{1pt}}\\[4pt]
+{\footnotesize\color{grey1} Section~2 reports completed work backed by CSV files in \texttt{results/}.
+Stages~0--7 are proposed work. All labels remain provisional pending confirmation of walking
+direction. No accuracy target is promised.}
+
+\end{document}

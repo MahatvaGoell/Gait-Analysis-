@@ -35,7 +35,7 @@ Ojaswi Singh$^{1}$, Mahatva Goel$^{1}$, Roop Singh$^{2}$, and Ashutosh Tiwari$^{
 \maketitle
 
 \begin{abstract}
-Powered lower-limb prostheses need a control signal reporting whether the user is starting to walk, holding a pace, changing step length, or stopping. We evaluate an eight-channel low-cost force myography (FMG) band worn on the thigh as that signal, reporting one subject-independent model for healthy walkers and two subject-dependent models for two classes of lower-limb amputee. Eight healthy adults and two amputee participants walked a fixed five-short/five-long step protocol wearing the band and an instrumented insole, the insole serving only to segment and label the data and never entering a classifier. Across six gait activities the subject-independent model reached a balanced accuracy of 75.4\,$\pm$\,7.1\,\% for an unseen healthy participant when a two-walk calibration and the two preceding cycles were supplied, against 60.0\,$\pm$\,6.8\,\% without them; the amputee models reached 75.4\,$\pm$\,8.8\,\% and 74.5\,$\pm$\,4.8\,\%. A single thigh band therefore carries enough information for prosthesis state control, and the dominant between-subject error is a per-user offset that a short calibration removes.
+Powered lower-limb prostheses need a control signal reporting whether the user is starting to walk, holding a pace, changing step length, or stopping. We evaluate an eight-channel low-cost force myography (FMG) band worn on the thigh as that signal, reporting one subject-independent model for healthy walkers and two subject-dependent models for two classes of lower-limb amputee. Eight healthy adults and two amputee participants walked a fixed five-short/five-long step protocol wearing the band and an instrumented insole, the insole serving only to segment and label the data and never entering a classifier. Across six gait activities the subject-independent model reached a balanced accuracy of 74.6\,$\pm$\,7.5\,\% for an unseen healthy participant when a two-walk calibration and the two preceding cycles were supplied, against 59.0\,$\pm$\,6.7\,\% without them; the amputee models reached 75.4\,$\pm$\,8.8\,\% and 74.5\,$\pm$\,4.8\,\%. A single thigh band therefore carries enough information for prosthesis state control, and the dominant between-subject error is a per-user offset that a short calibration removes.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -47,7 +47,7 @@ Force myography, gait activity classification, lower-limb prosthesis, step lengt
 
 Force myography (FMG) measures the force that the expanding volume of a contracting muscle exerts on force-sensitive resistors (FSRs) placed around the limb \cite{r7}. Making no electrical contact with the skin, it is insensitive to sweating and skin impedance, and is low cost and light. On the lower limb it has detected gait phases and events \cite{r8,r9}, classified locomotion modes \cite{r10,r11,r12}, estimated knee angle \cite{r13} and separated short from long steps \cite{r14}. Our earlier work classified six gait activities from one thigh band in healthy walkers but left the subject-independent accuracy low and no amputee data analysed.
 
-This letter addresses both, contributing a subject-independent healthy model that recovers most of the loss from unseen users by combining a two-walk calibration with temporal context, raising balanced accuracy from 60.0 to 75.4\,\%; two subject-dependent amputee models, one per amputation class, trained on each limb's band separately and pooled; and a like-for-like comparison of the three on identical activity definitions, quantifying how much of the healthy decision boundary transfers to an amputated limb.
+This letter addresses both, contributing a subject-independent healthy model that recovers most of the loss from unseen users by combining a two-walk calibration with temporal context, raising balanced accuracy from 59.0 to 74.6\,\%; two subject-dependent amputee models, one per amputation class, trained on each limb's band separately and pooled; and a like-for-like comparison of the three on identical activity definitions, quantifying how much of the healthy decision boundary transfers to an amputated limb.
 
 \section{Materials and Methods}
 
@@ -80,7 +80,7 @@ Footfall targets at 85\,cm (long) and 55\,cm (short) were marked on the floor an
 \subsection{Segmentation and Labelling}
 Each limb was cut from its own CoP, where a minimum (valley) marks a foot contact, so a gait cycle lies between consecutive valleys. Writing $r$ for the rise out of quiet standing and $v_{0},\dots,v_{11}$ for the first twelve valleys, each limb yields twelve examples: gait initiation (GI) from $r$ to $v_{1}$; cycles 2--5 and 7--11 as short or long steps; cycle 6 as the transition (short-to-long, S$\to$L, or long-to-short, L$\to$S); and gait termination (GT) from $v_{11}$ to rest. On the one expert-marked trial the automatic cuts agreed within 50\,ms. Walk direction came from the CoP excursion, larger in long-step cycles, and all 612 consecutive healthy walk pairs alternated as the protocol requires.
 
-Two eligibility screens were applied. A limb recording was discarded whole when the 0.5\,s preceding $r$ contained gap-filled or non-finite samples, since that baseline is subtracted from all twelve of its windows and so contaminates them even where they are themselves intact; this removed 37 of 627 healthy limb recordings. Individual windows containing gap-filled samples were then discarded, non-finite samples counting as gap-filled so interpolation could not reintroduce them. The calibration walks defined below are never scored. This leaves 6176 scored healthy examples: 504 GI, 2310 short, 2331 long, 249 S$\to$L, 271 L$\to$S and 511 GT.
+Two eligibility screens were applied. A limb recording was discarded whole when the 0.5\,s preceding $r$ contained gap-filled or non-finite samples, since that baseline is subtracted from all twelve of its windows and so contaminates them even where they are themselves intact; this removed 37 of 627 healthy limb recordings. Individual windows containing gap-filled samples were then discarded, non-finite samples counting as gap-filled so interpolation could not reintroduce them. The calibration walks defined below are withheld from training as well as from scoring, so the calibration is unsupervised. This leaves 6176 scored healthy examples: 504 GI, 2310 short, 2331 long, 249 S$\to$L, 271 L$\to$S and 511 GT.
 
 For the amputee recordings the healthy timing template was \emph{not} imposed: no healthy event time, amplitude or bilateral symmetry was transferred, and each amputee limb was cut on its own CoP and reviewed by hand. Of 84 amputee limb recordings 81 were cut successfully and 3 discarded for unresolved cuts. A further 14 windows were removed where the recording's own review marked the terminal window or last cycle as partly synthesised, on the same principle as the gap-filled windows, yielding 781 scored examples with both limbs pooled: 66 GI, 295 short, 296 long, 34 S$\to$L, 32 L$\to$S and 58 GT (A1 355, A2 426).
 
@@ -105,7 +105,7 @@ Balanced accuracy (BA) and macro-F1 are reported as mean\,$\pm$\,standard deviat
 \section{Results}
 
 \subsection{Model H: Healthy, Subject-Independent}
-Table~\ref{tab:h} shows a classifier given one gait cycle at a time reaching 60.0\,$\pm$\,6.8\,\% BA for an unseen participant against 75.5\,$\pm$\,6.4\,\% for an unseen walk of a known one. The two additions close most of that gap: calibration alone is the weaker (65.8\,$\pm$\,6.5\,\%) and the cycle history the stronger (70.8\,$\pm$\,6.4\,\%), and together they reach 75.4\,$\pm$\,7.1\,\%, matching the within-participant result of the single-cycle classifier. A tuned 1-D convolutional network on the same windows reached only 56.1\,$\pm$\,7.0\,\%, so the engineered features were retained.
+Table~\ref{tab:h} shows a classifier given one gait cycle at a time reaching 59.0\,$\pm$\,6.7\,\% BA for an unseen participant against 73.7\,$\pm$\,6.0\,\% for an unseen walk of a known one. The two additions close that gap: calibration alone is the weaker (65.3\,$\pm$\,6.6\,\%) and the cycle history the stronger (70.3\,$\pm$\,5.3\,\%), and together they reach 74.6\,$\pm$\,7.5\,\%, matching the within-participant result of the single-cycle classifier. A tuned 1-D convolutional network on the same windows reached 56.1\,$\pm$\,7.0\,\%, so the engineered features were kept.
 
 The HGB settings were chosen inside each fold by an inner leave-one-subject-out over the seven training participants; all eight folds selected a learning rate of 0.03 and depth 3, so the figure is a nested-LOSO result in which the held-out participant took no part in the choice. Against the library defaults the tuning is worth 3.7 points, almost all on the transitions.
 
@@ -120,26 +120,25 @@ The HGB settings were chosen inside each fold by an inner leave-one-subject-out 
 Configuration & Model & BA & Macro-F1 \\
 \midrule
 \multicolumn{4}{l}{\emph{Unseen participant (LOSO)}} \\
-One cycle (129 features) & SVM & 57.1 $\pm$ 8.2 & 53.1 $\pm$ 8.2 \\
- & HGB & 60.0 $\pm$ 6.8 & 55.6 $\pm$ 7.4 \\
-$+$ calibration & HGB & 65.8 $\pm$ 6.5 & 64.3 $\pm$ 7.1 \\
-$+$ history & HGB & 70.8 $\pm$ 6.4 & 69.8 $\pm$ 6.5 \\
-$+$ calibration $+$ history & SVM & 71.4 $\pm$ 8.6 & 72.7 $\pm$ 7.6 \\
- & HGB & \textbf{75.4 $\pm$ 7.1} & \textbf{74.9 $\pm$ 6.2} \\
-Tuned 1-D CNN & CNN & 56.1 $\pm$ 7.0 & 48.1 $\pm$ 7.9 \\
+One cycle (129 features) & SVM & 57.1 $\pm$ 8.8 & 52.5 $\pm$ 7.8 \\
+ & HGB & 59.0 $\pm$ 6.7 & 54.6 $\pm$ 7.7 \\
+$+$ calibration & HGB & 65.3 $\pm$ 6.6 & 64.0 $\pm$ 6.9 \\
+$+$ history & HGB & 70.3 $\pm$ 5.3 & 69.5 $\pm$ 5.3 \\
+$+$ calibration $+$ history & SVM & 70.8 $\pm$ 8.8 & 72.0 $\pm$ 7.6 \\
+ & HGB & \textbf{74.6 $\pm$ 7.5} & \textbf{74.9 $\pm$ 6.6} \\
 \midrule
 \multicolumn{4}{l}{\emph{Unseen walk of a known participant}} \\
-One cycle (129 features) & SVM & 80.0 $\pm$ 7.4 & 80.9 $\pm$ 7.5 \\
-$+$ calibration $+$ history & SVM & \textbf{81.2 $\pm$ 7.2} & \textbf{83.7 $\pm$ 6.7} \\
- & HGB & 78.0 $\pm$ 6.3 & 80.7 $\pm$ 7.0 \\
+One cycle (129 features) & SVM & 78.8 $\pm$ 7.7 & 79.8 $\pm$ 7.9 \\
+$+$ calibration $+$ history & SVM & \textbf{80.3 $\pm$ 7.0} & \textbf{83.0 $\pm$ 6.9} \\
+ & HGB & 76.8 $\pm$ 6.7 & 79.4 $\pm$ 7.5 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Per-class recall shows where the gain falls. For an unseen participant, calibration and history put GI and GT at 96.2 and 91.8\,\% recall and the two step lengths at 89.1 and 88.3\,\%, against 59.9 and 66.1\,\% from a single cycle; the SVM trades GI and GT recall (84.5 and 84.9\,\%) for long steps (92.9\,\%). The transitions stay hardest but improve most, from 28.1 and 21.4\,\% to 42.6 and 47.2\,\%, as expected when a transition cycle resembles its neighbours and its signature is the change between cycles rather than the cycle itself. Filtering the predicted sequence with the protocol order raises BA to 77.6\,$\pm$\,7.0\,\%, but that uses protocol knowledge and is reported separately, not as the model's result.
+Per-class recall shows where the gain falls. For an unseen participant, calibration and history put GI and GT at 95.6 and 91.0\,\% recall and the two step lengths at 89.5 and 89.7\,\%, against 57.3 and 66.1\,\% from a single cycle; the SVM trades GI and GT recall (84.3 and 84.0\,\%) for long steps (92.4\,\%). The transitions stay hardest but improve most, from 28.5 and 17.7\,\% to 41.0 and 42.8\,\%, as expected when a transition cycle resembles its neighbours and its signature is the change between cycles rather than the cycle itself. Filtering the predicted sequence with the protocol order raises BA to 76.3\,$\pm$\,7.4\,\%, but that uses protocol knowledge and is reported separately, not as the model's result.
 
 \subsection{Models A-I and A-II: Amputee, Subject-Dependent}
-Table~\ref{tab:amp} reports both amputee models with the limbs pooled. Two results differ from Model H. The SVM wins on both participants, reversing the healthy ordering, as a few hundred within-participant examples favour over boosted trees. And calibration does not help: the model already sees only that participant, so re-centring removes informative scale rather than a nuisance. History helps A-I substantially, 65.9 to 75.4, but adds almost nothing for A-II, already at 74.3 from one cycle. Per limb the sides agree within a few points (A-I 68.6 and 73.7, A-II 70.8 and 71.3), so neither model depends on which band is the residual one. Transition recall is the one place these models beat Model H, 56.2 and 57.1\,\% for A-I, on only 16 and 14 examples. Three of A-II's five folds lack all six classes, so its pooled 71.5\,\% is the safer figure.
+Table~\ref{tab:amp} reports both amputee models with the limbs pooled. Two results differ from Model H. The SVM wins on both, reversing the healthy ordering, as a few hundred within-participant examples favour over boosted trees. And calibration does not help: the model already sees only that participant, so re-centring removes informative scale. History helps A-I substantially, 65.9 to 75.4, but adds almost nothing for A-II, already at 74.3 from one cycle. Per limb the sides agree within a few points (A-I 68.6 and 73.7, A-II 70.8 and 71.3), so neither model depends on which band is the residual one. Transition recall is the one place these models beat Model H, 56.2 and 57.1\,\% for A-I, on 16 and 14 examples. Three of A-II's five folds lack all six classes, so its pooled 71.5\,\% is the safer figure.
 
 \begin{table}[!t]
 \caption{Models A-I and A-II --- Balanced Accuracy and Macro-F1 (\%), Unseen Walks of the Same Participant}
@@ -157,8 +156,6 @@ A-I (class I) & SVM, one cycle & 65.9 $\pm$ 9.8 & 61.8 $\pm$ 6.5 \\
 A-II (class II) & SVM, one cycle & 74.3 $\pm$ 4.4 & 68.0 $\pm$ 5.3 \\
  & SVM $+$ history & \textbf{74.5 $\pm$ 4.8} & \textbf{69.1 $\pm$ 2.6} \\
  & HGB $+$ history & 70.4 $\pm$ 5.4 & 65.2 $\pm$ 2.4 \\
-\midrule
-H (same protocol) & SVM & 81.2 $\pm$ 7.2 & 83.7 $\pm$ 6.7 \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -167,7 +164,7 @@ H (same protocol) & SVM & 81.2 $\pm$ 7.2 & 83.7 $\pm$ 6.7 \\
 Model H, trained on all eight healthy participants and applied unchanged, reaches 34.2 and 38.2\,\% BA on A1 and A2 (HGB; SVM 26.0 and 38.3\,\%) against 16.7\,\% for chance. What survives is gait initiation, at 96.7 and 94.4\,\% recall. Gait termination does not (11.5 and 15.6\,\%), nor does step length, near chance at 40.7--45.6\,\%. Re-centring on the participant's own calibration walks does not recover it and costs 0.4 to 7.0 points, the opposite of its effect on an unseen healthy participant, so the failure is not a per-user offset a short calibration can absorb. Reading the labels the other way moves these figures by a few points and changes none of it. Amputation alters the step-length information in the thigh signal while the onset of gait transfers intact.
 
 \section{Discussion}
-The healthy results isolate the dominant failure mode. Within a participant, short and long steps separate at 93--95\,\% recall; across participants the same boundary falls to 57--67\,\% unless the model is re-centred. Muscle volume, limb circumference and the band's rotational placement differ between wearers and shift the whole feature vector rather than distort its shape, which is why two calibration walks --- some twenty seconds of walking --- recover more accuracy than any change of classifier we tried, a tuned convolutional network included. For a device this is favourable: a brief donning routine is acceptable where a per-user training session is not.
+The healthy results isolate the dominant failure mode. Within a participant, short and long steps separate at 94--97\,\% recall; across participants the same boundary falls to 57--66\,\% unless the model is re-centred. Muscle volume, limb circumference and the band's rotational placement differ between wearers and shift the whole feature vector rather than distort its shape, which is why two calibration walks --- some twenty seconds of walking --- recover more accuracy than any change of classifier we tried, a tuned convolutional network included. For a device this is favourable: a brief donning routine is acceptable where a per-user training session is not.
 
 The transitions behave differently and are not fixed by calibration. Each walk contains exactly one transition cycle, and that cycle resembles its neighbours; the signature is the change between cycles, not the cycle itself. The gain from supplying cycle history, and the fact that the lower-accuracy SVM beats HGB by roughly 15 points on precisely these two classes, both point the same way: the transition should be modelled as a change in a sequence.
 
@@ -175,13 +172,13 @@ Comparison with insole-based classification needs care. Reported insole accuraci
 
 Limitations are the small amputee sample --- one participant per amputation class, so Models A-I and A-II are case studies and no subject-independent amputee claim is made --- a single cadence, level ground only, and segmentation from insole CoP, which an embedded device would have to replace with online event detection.
 
-The amputee labels carry a caveat: the healthy step-length labels are confirmed by the data itself, whereas for the amputee participants the naming of short and long rests on the protocol sheet, and an error there would act on both models at once, on exactly the classes that depend on it. A motion-capture marker or floor-contact switch would settle it in any future collection. A causal real-time variant reached 33.9\,$\pm$\,4.2\,\% BA on 300\,ms windows, detecting GI in 89.3\,\% of trials at a median 0.36\,s and GT in 78.1\,\% at 0.35\,s, so event timing transfers to a causal setting even where six-class labelling does not.
+The amputee labels carry a caveat: the healthy step-length labels are confirmed by the data itself, whereas for the amputee participants the naming of short and long rests on the protocol sheet, and an error there would act on both models at once, on exactly the classes that depend on it. A motion-capture marker or floor-contact switch would settle it in future collections. A causal real-time variant reached 33.9\,$\pm$\,4.2\,\% BA on 300\,ms windows, detecting GI in 89.3\,\% of trials at a median 0.36\,s and GT in 78.1\,\% at 0.35\,s, so event timing transfers to a causal setting even where six-class labelling does not.
 
 \section{Conclusion}
-An eight-channel low-cost thigh FMG band classified six gait activities without any insole input. For a participant never seen in training, a two-walk calibration combined with the features of the two preceding cycles raised balanced accuracy from 60.0\,$\pm$\,6.8\,\% to 75.4\,$\pm$\,7.1\,\%, with gait initiation, gait termination and both step lengths recognised at 88--96\,\% recall. Subject-dependent models for two amputation classes reached 75.4\,$\pm$\,8.8\,\% and 74.5\,$\pm$\,4.8\,\% on unseen walks of the same participant. The remaining error concentrates in the step-length transitions, which a sequence model rather than a per-cycle classifier should address.
+An eight-channel low-cost thigh FMG band classified six gait activities without any insole input. For a participant never seen in training, a two-walk calibration combined with the features of the two preceding cycles raised balanced accuracy from 59.0\,$\pm$\,6.7\,\% to 74.6\,$\pm$\,7.5\,\%, with gait initiation, gait termination and both step lengths recognised at 89--96\,\% recall. Subject-dependent models for two amputation classes reached 75.4\,$\pm$\,8.8\,\% and 74.5\,$\pm$\,4.8\,\% on unseen walks of the same participant. The remaining error concentrates in the step-length transitions, which a sequence model rather than a per-cycle classifier should address.
 
 \begin{thebibliography}{00}
-\footnotesize
+\scriptsize
 \bibitem{r1} H. Huang, F. Zhang, L. J. Hargrove, Z. Dou, D. R. Rogers, and K. B. Englehart, ``Continuous locomotion-mode identification for prosthetic legs based on neuromuscular--mechanical fusion,'' \emph{IEEE Trans. Biomed. Eng.}, vol. 58, no. 10, pp. 2867--2875, 2011.
 \bibitem{r2} D. Joshi, B. Nakamura, and M. E. Hahn, ``High energy spectrogram with integrated prior knowledge for EMG-based locomotion classification,'' \emph{Med. Eng. Phys.}, vol. 37, no. 5, pp. 518--524, 2015.
 \bibitem{r3} D. Joshi and M. E. Hahn, ``Terrain and direction classification of locomotion transition using neuromuscular and mechanical input,'' \emph{Ann. Biomed. Eng.}, vol. 44, no. 4, pp. 1275--1284, 2016.

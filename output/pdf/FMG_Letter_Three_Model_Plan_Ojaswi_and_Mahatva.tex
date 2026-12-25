@@ -1,0 +1,419 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{tgheros}
+\renewcommand{\familydefault}{\sfdefault}
+\usepackage[a4paper,top=2.0cm,bottom=2.0cm,left=2.0cm,right=2.0cm]{geometry}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{colortbl}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+
+\definecolor{teal1}{HTML}{0E7C7B}
+\definecolor{navy1}{HTML}{1C3144}
+\definecolor{grey1}{HTML}{5A6672}
+\definecolor{rowtint}{HTML}{EEF5F5}
+\definecolor{warnbg}{HTML}{FDF3E7}
+\definecolor{warnline}{HTML}{C87A2F}
+
+\titleformat{\section}{\color{navy1}\Large\bfseries}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\color{teal1}\large\bfseries}{\thesubsection}{0.6em}{}
+\titlespacing{\section}{0pt}{14pt}{6pt}
+\titlespacing{\subsection}{0pt}{10pt}{4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancyfoot[L]{\footnotesize\color{grey1} Ojaswi + Mahatva \textbar{} Gait Analysis \textbar{} IEEE Sensors Letters plan}
+\fancyfoot[R]{\footnotesize\color{grey1}\thepage\ / \pageref{LastPage}}
+\usepackage{lastpage}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.18}
+\newcommand{\hdr}[1]{\textcolor{white}{\bfseries #1}}
+\newcommand{\rowhead}{\rowcolor{navy1}}
+
+\newenvironment{callout}[1]
+ {\par\medskip\noindent\begin{tabular}{@{}!{\color{warnline}\vrule width 3pt}@{\hspace{9pt}}p{0.955\textwidth}@{}}
+  \textbf{\color{warnline}#1}\\[2pt] \raggedright }
+ {\end{tabular}\par\medskip}
+
+\setlist[itemize]{leftmargin=1.1em,itemsep=2pt,topsep=3pt}
+\setlist[enumerate]{leftmargin=1.4em,itemsep=2pt,topsep=3pt}
+
+\begin{document}
+
+\begin{center}
+{\color{teal1}\rule{\textwidth}{2pt}}\\[10pt]
+{\color{navy1}\Huge\bfseries Three-Model Plan for the FMG Letter}\\[8pt]
+{\color{grey1}\large Healthy and two amputee populations \textbar{} Target: IEEE Sensors Letters (4-page letter)}\\[4pt]
+{\color{grey1}\normalsize Work split for Ojaswi and Mahatva \textbar{} 16 December 2026}\\[6pt]
+{\color{teal1}\rule{\textwidth}{1pt}}
+\end{center}
+
+\vspace{2pt}
+\noindent\colorbox{rowtint}{\parbox{0.98\textwidth}{\small\vspace{2pt}
+\textbf{What this document is.} A plan for the next phase of work, written after reading the five
+papers shared by the mentor. Sections~2 and~3 report results that have already been produced and are
+backed by CSV files in the repository. Everything from Section~4 onward is proposed work, not
+completed work. No accuracy target and no publication outcome is promised here.\vspace{2pt}}}
+
+\section{Target venue and what it allows}
+
+The suggested venue is \textbf{IEEE Sensors Letters}. Three of the five shared papers are letters
+from this venue, so the format is already clear from them:
+
+\begin{itemize}
+\item Four pages, two columns. Roughly 2{,}000 words of body text.
+\item Abstract of about 150--200 words, with a graphical abstract next to it.
+\item Four sections: Introduction, Methods, Results and Discussion, Conclusion.
+\item Two to four display items in total and roughly 16--20 references.
+\end{itemize}
+
+\noindent This is a tight budget. Everything we have cannot go in. Section~9 proposes what to keep
+and what to hold back for the journal paper.
+
+\subsection{What the five papers tell us}
+
+\begin{tabularx}{\textwidth}{@{}P{3.5cm}P{2.1cm}Y@{}}
+\toprule
+\textbf{Paper} & \textbf{Venue} & \textbf{Why it matters to us} \\
+\midrule
+Chen \emph{et al.}, 2015 & Mechatronics 32 & The insole comparison. Four force sensors per insole, five able-bodied plus one transtibial amputee, six locomotion modes, 98.8\% and 98.4\%. This is the paper the mentor wants us to position against. See Section~4. \\
+\addlinespace
+Puustinen \emph{et al.}, 2026 & IEEE Sens.\ Lett. & Closest to us in method. Uses leave-one-subject-out, a subject-level bootstrap 95\% CI for the gain from adding a sensor, and a confusion-difference heatmap. We should copy this reporting style. \\
+\addlinespace
+Reddy \emph{et al.}, 2024 & IEEE Sens.\ Lett. & Causal TCN on four-channel sEMG for four gait phases, 86\%. Direct comparator for Mahatva's real-time TCN track. \\
+\addlinespace
+Dahal \& Moulik, 2025 & IEEE Sens.\ Lett. & Multistream CNN-BiLSTM with one stream per body segment. A concrete idea for why our single-stream CNN underperforms (Section~6.3). \\
+\addlinespace
+Arunganesh \emph{et al.}, 2023 & IEEE Sens.\ Lett. & Bispectral maps as CNN input lifted accuracy well above time-domain features. Suggests the input representation, not the architecture, may be our deep-model bottleneck. \\
+\bottomrule
+\end{tabularx}
+
+\begin{callout}{One caution on these comparators}
+The three sEMG and EMG letters report 86\%, 91\% and 98\%, but all three split their data randomly
+rather than by subject. Their numbers answer ``can the model recognise a known person'', ours answer
+``can it recognise a new person''. We must not place our leave-one-subject-out numbers in the same
+table as theirs without stating this, or a reviewer will read our work as much weaker than it is.
+\end{callout}
+
+\section{Where we stand today}
+
+All figures below are produced by scripts in the repository and stored as CSV files in
+\texttt{results/}. Eight healthy subjects, 7{,}196 measured windows, six classes (GI, short step,
+long step, short-to-long, long-to-short, GT). BA is balanced accuracy, mean $\pm$ SD over subjects.
+
+\begin{tabularx}{\textwidth}{@{}YP{2.6cm}P{2.6cm}P{3.0cm}@{}}
+\toprule
+\rowhead \hdr{Experiment} & \hdr{LOSO BA} & \hdr{Within-subj.\ BA} & \hdr{Owner, status} \\
+\midrule
+\rowcolor{rowtint} Per-cycle SVM, 128 features (paper baseline) & 57.5 $\pm$ 8.1 & 80.5 $\pm$ 6.5 & Ojaswi, done \\
+Calibration + context, SVM & 67.3 $\pm$ 10.7 & 80.9 $\pm$ 5.9 & Ojaswi, done (O1) \\
+\rowcolor{rowtint} Calibration + context, HGB & \textbf{69.0 $\pm$ 5.4} & 77.4 $\pm$ 6.5 & Ojaswi, done (O1) \\
+Transition history, HGB & 67.2 $\pm$ 8.0 & --- & Ojaswi, done (O2) \\
+\rowcolor{rowtint} Protocol order filter, HGB & 67.9 $\pm$ 10.5 & --- & Ojaswi, done (O2) \\
+Nested-LOSO tuning, HGB & 59.3 $\pm$ 6.5 & --- & Ojaswi, done (O3) \\
+\rowcolor{rowtint} Real time, 300\,ms HGB & 33.9 $\pm$ 4.2 & --- & Mahatva, done (M1) \\
+1D-CNN per cycle, tuned, 3 seeds & 56.1 $\pm$ 7.0 & 70.4 $\pm$ 6.7 & Mahatva, done (M3) \\
+\rowcolor{rowtint} Causal TCN real time, 400\,ms, tuned & 30.5 $\pm$ 5.4 & 48.9 $\pm$ 1.8 & Mahatva, done (M3) \\
+\bottomrule
+\end{tabularx}
+
+\subsection{Three things these numbers already tell us}
+
+\begin{enumerate}
+\item \textbf{Calibration and context are the real gain.} They add about 12--14 points of BA.
+Hyper-parameter tuning adds 1--2. Any further effort should go into the former.
+\item \textbf{The deep models do not yet beat the classical ones.} On matched windows the SVM reaches
+57.0 BA and the tuned CNN 56.1; within subject the gap is wider, 79.1 against 70.4. We should not
+present a deep model as the headline unless this changes.
+\item \textbf{But the tuned CNN is better exactly where we are weakest.} Its transition recall is
+38.1\% and 28.3\%, against 20.2\% and 21.0\% for the SVM. Transitions are our weakest classes, so the
+CNN is worth keeping for that reason alone.
+\end{enumerate}
+
+\section{The data we have, and the gap}
+
+\begin{tabularx}{\textwidth}{@{}P{3.2cm}P{2.2cm}P{2.6cm}Y@{}}
+\toprule
+\rowhead \hdr{Population} & \hdr{Subjects} & \hdr{Limb graphs} & \hdr{State} \\
+\midrule
+\rowcolor{rowtint} Healthy & 8 (Sub01--08\_H) & 672 & Segmented, labelled, modelled \\
+Amputee set A & 1 (Sub01\_A) & 40 (38 cut) & Segmented, not labelled, not modelled \\
+\rowcolor{rowtint} Amputee set B & 1 (Sub02\_A) & 44 (43 cut) & Segmented, not labelled, not modelled \\
+\bottomrule
+\end{tabularx}
+
+\begin{callout}{The amputation level is not recorded anywhere in the repository}
+We checked the raw recordings, the dataset builder, the segmentation scripts, the review JSON files
+and both manuscript drafts. Nothing states whether \texttt{Sub01\_A} and \texttt{Sub02\_A} are
+transfemoral or transtibial, which side is amputated, or what prosthesis each uses. The submission
+checklist still lists ``amputation characteristics'' as outstanding. The only hint is the conference
+paper's future-work line, which mentions transfemoral amputees. \textbf{The three-model design cannot
+be fixed until the mentor confirms this.} It is question~1 in Section~5.
+\end{callout}
+
+\subsection{What each of the three models needs}
+
+The mentor has asked for three models: one healthy and two for different amputee types. Taking the
+two types to be amputation levels, most likely transfemoral and transtibial, the requirement is:
+
+\begin{tabularx}{\textwidth}{@{}P{3.0cm}P{2.4cm}P{2.6cm}Y@{}}
+\toprule
+\rowhead \hdr{Model} & \hdr{Have now} & \hdr{Needed} & \hdr{Claim it can support} \\
+\midrule
+\rowcolor{rowtint} M-H, healthy & 8 subjects & --- & Subject-independent (LOSO), already demonstrated \\
+M-A1, level 1 & 1 subject at most & 4 or more & Subject-independent only at 4+; otherwise a case study \\
+\rowcolor{rowtint} M-A2, level 2 & 1 subject at most & 4 or more & Same \\
+\bottomrule
+\end{tabularx}
+
+\medskip\noindent
+With one subject per type, leave-one-subject-out is not defined and no claim about a new amputee can
+be made. The honest minimum for a subject-independent claim is \textbf{four subjects per amputation
+level}; with three it is reportable but fragile. Below that the amputee results must be written as
+single-subject case studies and labelled as such in the letter. This is the single largest risk to
+the submission date, and it is a data-collection problem, not a modelling one.
+
+\section{Making the FMG-over-insole claim defensible}
+
+The mentor has asked us to highlight the superiority of FMG over the pressure insole, citing Chen
+\emph{et al.} A direct accuracy comparison would go against us and must not be attempted:
+
+\begin{tabularx}{\textwidth}{@{}P{3.4cm}P{3.1cm}Y@{}}
+\toprule
+\rowhead \hdr{} & \hdr{Chen 2015, insole} & \hdr{Ours, thigh FMG} \\
+\midrule
+\rowcolor{rowtint} Headline accuracy & 98.8\% healthy, 98.4\% amputee & 80.5\% within subject, 69.0\% LOSO \\
+Validation & 5-fold CV, run separately per subject & Leave-one-subject-out, new user \\
+\rowcolor{rowtint} Classes & 6 gross modes: sit, stand, level walk, obstacle, stairs up, stairs down & 6 classes inside level walking, including two step lengths and both transitions \\
+Amputee evidence & 1 transtibial subject & 2 subjects, level to be confirmed \\
+\bottomrule
+\end{tabularx}
+
+\medskip\noindent
+Their task separates sitting from stair climbing. Ours separates a 55\,cm step from an 85\,cm step and
+catches the moment the step length changes. These are not the same problem, and 98.8\% against 69.0\%
+is not a meaningful sentence. Four arguments are defensible instead:
+
+\begin{enumerate}
+\item \textbf{Finer task.} Insoles have not been shown to resolve step-length change within level
+walking. This is a difference in what the sensor can do, not in how well it scores.
+\item \textbf{Harder validation.} Their protocol trains and tests within one person. Ours holds out
+the whole person. For a prosthesis that must work on a new user out of the box, only the second
+question matters.
+\item \textbf{Site viability, the strongest argument.} An insole needs an intact foot-ground
+interface. Chen's own discussion concedes that prosthetic feet have flatter plantar surfaces, carry
+``relatively less useful information'', and that their system alone is not sufficient for assistive
+control. For a transfemoral amputee there is no anatomical ankle or knee at all. A thigh band reads
+residual-limb muscle above the socket, which exists at both amputation levels. If our three models
+work across both levels, this argument is carried by our own data.
+\item \textbf{Signal timing.} Muscle volume change precedes ground loading, whereas plantar pressure
+only exists after the foot is loaded. This is a reasonable hypothesis for prosthetic control but our
+current real-time numbers do not yet support it, so it must be written as motivation, not as a
+result, unless the head-to-head of Section~4.1 comes out in our favour.
+\end{enumerate}
+
+\subsection{The experiment that would settle it}
+
+We do not have to rely on Chen's published numbers at all. Our own participants wore
+\textbf{the FMG band and the force-sensitive insole at the same time}, so a true head-to-head is
+available: same subjects, same walks, same labels, same classifier, same LOSO folds, only the input
+features changed. Nobody in the cited literature has that.
+
+\begin{callout}{One condition that must be handled before this experiment is trusted}
+Our class labels are currently derived from insole CoP valleys. An insole-input model therefore gets
+to see the very signal that defined the labels, which biases the comparison \emph{in the insole's
+favour}. That is tolerable in one direction only: if FMG still wins, the result is strong and
+conservative. If the insole wins, we cannot conclude anything and must not publish a superiority
+claim. The comparison must be run and reported either way, and the bias stated in the letter.
+\end{callout}
+
+\section{Questions for the mentor (these block the work)}
+
+\begin{enumerate}
+\item \textbf{Amputation level.} For \texttt{Sub01\_A} and \texttt{Sub02\_A}: transfemoral or
+transtibial, which side, unilateral or bilateral, and which prosthesis? Which two types should the
+two amputee models cover? Nothing can be designed until this is answered.
+\item \textbf{How many more subjects, and by when?} Per Section~3.1 we need four or more per
+amputation level for a subject-independent claim. How many are expected and on what date?
+\item \textbf{Walking direction} per trial, still unanswered from before. All labels remain
+provisional until it is confirmed, and every result in Section~2 would have to be re-run.
+\item \textbf{Normal-step recordings.} Still not located. Without them the normal-walking class is
+missing and we continue with the six-class pilot.
+\item \textbf{GI and GT definitions.} From standing to first contact, or including the first steps?
+\item \textbf{Insole data for E1.} May we use the insole channels as a model input for the
+head-to-head comparison only? The current project rule forbids it, and we will not break that rule
+without the mentor's agreement.
+\item \textbf{Ethics and consent} covering the amputee participants and publication of their data.
+\end{enumerate}
+
+\section{Ojaswi: labels, evaluation, per-cycle models}
+
+Existing ownership is unchanged: \texttt{common/labels.py}, \texttt{common/evaluate.py},
+\texttt{study1/cycle/} and \texttt{results/cycle\_*}.
+
+\subsection{O5. Amputee labels and metadata \textnormal{(start now, blocked on question~1)}}
+Label \texttt{Sub01\_A} and \texttt{Sub02\_A}: walking direction, a check of the hand-entered valleys,
+and an amputated/intact flag per limb. Add a per-subject metadata table recording amputation level,
+side, prosthesis type, and time since amputation; the modelling cannot be grouped by type without it.
+Extend \texttt{common/labels.py} so a population tag travels with every window.
+\emph{Done when} both amputee sets carry reviewed labels and a populated metadata table.
+
+\subsection{O6. Combine calibration with transition history}
+Already identified as the next step before the mentor's message, and still the best per-cycle result
+available. O1 gave $+12$ points from calibration and context; O2 gave $+10$ from two-window history.
+They have never been run together.
+\emph{Done when} \texttt{results/cycle\_combined\_summary.csv} reports LOSO BA with and without each
+component, with the gain given as a subject-level bootstrap 95\% CI in the style of Puustinen
+\emph{et al.}
+
+\subsection{O7. The three population models}
+Train M-H, M-A1 and M-A2 with the per-cycle pipeline fixed by O6. Report each under LOSO where the
+subject count allows it and within-subject otherwise, stating which was used.
+\emph{Done when} one table holds all three models with per-class recall and confusion matrices.
+
+\subsection{O8. Cross-population transfer}
+Three settings, each one a question a reviewer will ask: healthy-trained model tested on each amputee
+group with no adaptation; the same with per-subject calibration added; and a model trained on all
+populations together. This quantifies how far healthy data carries, which matters because healthy
+subjects are the only population we have in quantity.
+\emph{Done when} a transfer table reports all three against the within-population baselines.
+
+\subsection{O9. E1, the FMG-versus-insole head-to-head}
+Blocked on question~6. Same folds, same classifier, three input sets: FMG only, insole only, both.
+Report the bias described in Section~4.1 in the letter text.
+\emph{Done when} \texttt{results/cycle\_sensor\_comparison.csv} exists and the bias is written up.
+
+\subsection{O10. Writing}
+Methods, labels, the per-cycle results, and the discussion of Section~4.
+
+\section{Mahatva: dataset pipeline, real-time and deep models}
+
+Existing ownership is unchanged: \texttt{common/build\_dataset.py},
+\texttt{study1/realtime/}, \texttt{study1/deep/}, and the
+\texttt{results/realtime\_*} and \texttt{results/deep\_*} files.
+
+\subsection{M4. Amputee dataset builder \textnormal{(depends on O5)}}
+Extend \texttt{common/build\_dataset.py} past the current \texttt{\_H} filter to produce
+\texttt{datasets/amputee\_graphs.pkl}, carrying the amputated/intact flag and the population tag per
+limb. Keep the healthy pickle byte-identical so no existing result moves.
+\emph{Done when} both pickles rebuild from a clean checkout and the healthy LOSO SVM numbers are
+unchanged.
+
+\subsection{M5. Real-time track for all three populations}
+Repeat the M1 and M2 protocol per population. Real-time BA is currently 33.9, far below the per-cycle
+numbers, so the honest framing is event detection, not continuous classification: GI detection is
+already 89.3\% at 0.36\,s median delay, and that is the number worth reporting.
+\emph{Done when} \texttt{results/realtime\_population\_summary.csv} holds BA, detection rate, median
+delay and false switches per trial for each population.
+
+\subsection{M6. Fix the deep models, using the shared papers}
+Two concrete leads, both from the mentor's papers, and this is the most promising modelling work left:
+\begin{itemize}
+\item \textbf{Multistream by channel group}, after Dahal and Moulik. Our CNN takes all eight channels
+as one block; they gain by giving each body segment its own stream before concatenating. The thigh
+compartment subsets already exist in \texttt{study1/cycle/run\_extra.py} and can define the streams.
+\item \textbf{A different input representation}, after Arunganesh \emph{et al.}, where bispectral maps
+lifted CNN accuracy well above time-domain features. Our CNN eats raw resampled traces. A
+time-frequency input is a cheap thing to try and may be the real bottleneck.
+\end{itemize}
+\emph{Done when} both are reported against the tuned-CNN baseline of 56.1 LOSO, with three seeds. If
+neither beats the SVM, that is a reportable result and the deep track is closed for this letter.
+
+\subsection{M7. TCN comparator}
+Report our causal TCN against Reddy \emph{et al.} (86\%, four sEMG channels, four gait phases), with
+the split difference stated explicitly as set out in Section~1.1.
+
+\subsection{M8. Writing}
+Real-time and deep-model results, the acquisition and dataset description, and the timing figures.
+
+\section{Shared evaluation rules}
+
+Unchanged from the existing agreement, with two additions:
+
+\begin{itemize}
+\item Leave-one-subject-out is the main protocol; within-subject with whole trials held out is the
+second. Scaling, feature selection and hyper-parameters are fitted on training folds only.
+\item Windows containing estimated FMG samples are excluded; calibration walks are never scored.
+\item Report BA and macro-F1 as mean $\pm$ SD over subjects, plus per-class recall and the confusion
+matrix. Fixed seeds. Result CSVs are written by scripts and never edited by hand.
+\item \textbf{New.} Every reported gain carries a subject-level bootstrap 95\% CI, after Puustinen
+\emph{et al.} A 12-point gain over eight subjects needs an interval, not just a mean.
+\item \textbf{New.} Every table states its protocol in the caption, so our LOSO numbers are never
+read against another paper's random split.
+\end{itemize}
+
+\section{What goes in the four pages}
+
+\begin{tabularx}{\textwidth}{@{}P{3.0cm}Y@{}}
+\toprule
+\rowhead \hdr{Slot} & \hdr{Content} \\
+\midrule
+\rowcolor{rowtint} Headline & One thigh-worn FMG band, one model family, classifying step length and gait events across healthy and two amputation levels, validated on held-out people. \\
+Fig.\ 1 / graphical abstract & Band and sensor placement, plus the pipeline, in one panel. \\
+\rowcolor{rowtint} Table I & The three models: BA and macro-F1 per population, protocol stated. \\
+Table II & E1, the FMG-versus-insole head-to-head on matched folds. The novelty of the letter. \\
+\rowcolor{rowtint} Fig.\ 2 & Confusion-difference heatmap, after Puustinen \emph{et al.}, showing where the amputee models differ from the healthy one. \\
+Held back & Real-time track, deep-model ablations, tuning study, channel ablations. These are journal material; there is no room. \\
+\bottomrule
+\end{tabularx}
+
+\begin{callout}{A judgement the mentor should weigh in on}
+Four pages will hold the three-model comparison \emph{or} the sensor head-to-head properly, not both
+at full strength. Our recommendation is to lead with the head-to-head, because simultaneous FMG and
+insole recordings on the same walks are something no cited paper has, and to carry the three
+populations as the breadth evidence behind it.
+\end{callout}
+
+\section{Timeline}
+
+Dates assume question~1 is answered within the week and that the additional amputee recordings arrive
+in January. Both are outside our control.
+
+\begin{tabularx}{\textwidth}{@{}P{2.6cm}YP{3.2cm}@{}}
+\toprule
+\rowhead \hdr{Window} & \hdr{Work} & \hdr{Gate} \\
+\midrule
+\rowcolor{rowtint} Dec 16--31 & Answers to Section~5. O5 labelling and metadata begins. O6 runs in parallel; it needs no new data. & Amputation level known \\
+Jan 1--20 & Remaining recordings collected and segmented. M4 dataset builder. O6 finalised. & Both pickles rebuild clean \\
+\rowcolor{rowtint} Jan 21 -- Feb 10 & O7 three models, O8 transfer, O9 head-to-head. M5 real time, M6 deep models. & All result CSVs frozen \\
+Feb 11--25 & Letter written to the Section~9 outline. Figures. Internal review. & Draft to mentor Feb 25 \\
+\rowcolor{rowtint} Feb 26 -- Mar 10 & Mentor's corrections, formatting, submission. & Submission \\
+\bottomrule
+\end{tabularx}
+
+\section{Risks, stated plainly}
+
+\begin{enumerate}
+\item \textbf{Subject count.} One amputee per type supports a case study, not a subject-independent
+claim. If the new recordings do not arrive, the letter's amputee contribution weakens to two case
+studies and we should say so rather than overclaim.
+\item \textbf{Provisional labels.} Walking direction is still unconfirmed. Every number in Section~2
+is provisional and may have to be regenerated. This should be settled before February.
+\item \textbf{The superiority claim may not survive E1.} If the insole wins the head-to-head, the
+framing of the letter changes and we report the sensors as complementary. The experiment is worth
+running either way.
+\item \textbf{Deep models may stay behind the SVM.} Acceptable. A letter reporting that a tuned SVM
+beats a CNN on a small, carefully validated dataset is publishable and honest.
+\item \textbf{Four pages.} The hardest constraint, and the reason Section~9 proposes cutting most of
+what we have already run.
+\end{enumerate}
+
+\vspace{6pt}
+\noindent{\color{teal1}\rule{\textwidth}{1pt}}\\[4pt]
+{\footnotesize\color{grey1} Sections 2 and 3 report completed work backed by CSV files in
+\texttt{results/}. Sections 4 onward are proposals. Labels remain provisional pending confirmation of
+walking direction.}
+
+\end{document}

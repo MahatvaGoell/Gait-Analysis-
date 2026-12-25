@@ -291,6 +291,19 @@ decides which block is *called* short — by the invariance above it moves no nu
 This does not rest on O5b's probe, which collapses on amputee data. It rests on label
 self-consistency inside one participant, which needs no cross-population transfer.
 
+### Check before submission: the bibliography font
+
+The letter fits four pages only with the bibliography at `\scriptsize` rather than `\footnotesize`.
+That was the last 169 characters' worth of overflow and nothing in the body would give it up without
+losing a result. IEEE Sensors Letters may require a minimum size for references, so **this needs
+checking against the template**; if it is not allowed, about 200 characters of body prose have to go
+instead, and the easiest candidates are the future-work clause in the insole paragraph and the
+order-filter sentence.
+
+Space was also reclaimed by dropping two table rows that duplicated prose or another table: the
+tuned CNN row of Table II, whose figure is in the sentence directly below it, and the "H (same
+protocol)" row of Table IV, which repeats Table II's within-subject SVM row.
+
 ### Blocking before submission: two real-time numbers disagree
 
 The letter's real-time sentence comes from `results/realtime_summary.csv`, but

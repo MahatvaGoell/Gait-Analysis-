@@ -58,6 +58,8 @@ from pathlib import Path
 import numpy as np
 from joblib import Parallel, delayed
 from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import RobustScaler
 from sklearn.metrics import balanced_accuracy_score
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -76,11 +78,20 @@ SETTINGS = {
 
 
 def hgb(learning_rate, max_depth):
-    """No scaler: a tree split is invariant to a monotone rescaling, and the head-to-head in
-    TRAINING_PLAN.md showed the RobustScaler wrapper changes the result by 0.02 points."""
-    return HistGradientBoostingClassifier(class_weight="balanced", max_iter=300,
-                                          learning_rate=learning_rate, max_depth=max_depth,
-                                          random_state=0)
+    """Same estimator as MODELS["HGB_tuned"] in run_cycle_combined.py, scaler included.
+
+    This used to drop the RobustScaler on the reasoning that a tree split is invariant to a monotone
+    rescaling, citing a 0.02-point head-to-head. That figure no longer holds: measured across both
+    training rules and both environments the wrapper is worth between -0.28 and +0.60 points, because
+    HGB bins each feature and an affine map per feature shifts the bin edges. More to the point, the
+    letter reports this script's result as the nested version of the table's `+calibration+history`
+    HGB_tuned row, and with a bare model it was not the same estimator: 74.0 here against 74.6 there
+    under the same rule. Matching the table is what makes that sentence true.
+    """
+    return make_pipeline(RobustScaler(),
+                         HistGradientBoostingClassifier(class_weight="balanced", max_iter=300,
+                                                        learning_rate=learning_rate, max_depth=max_depth,
+                                                        random_state=0))
 
 
 def inner_score(params, X, y, subjects, usable, scorable) -> float:

@@ -1,0 +1,25 @@
+config,model,protocol,train_on,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT
+one cycle,SVM,LOSO,scored_only,57.1,8.8,52.5,7.8,88.7,57.1,71.3,20.9,21.4,89.0
+one cycle,SVM,within-subject,scored_only,78.8,7.7,79.8,7.9,96.2,94.8,93.9,57.0,44.6,92.4
+one cycle,HGB,LOSO,scored_only,56.8,6.7,53.6,9.2,93.8,67.6,79.0,7.2,3.3,92.6
+one cycle,HGB,within-subject,scored_only,73.7,5.5,75.8,6.2,96.8,96.6,96.7,39.8,24.0,92.6
+one cycle,HGB_tuned,LOSO,scored_only,59.0,6.7,54.6,7.7,94.8,57.3,66.1,28.5,17.7,92.2
+one cycle,HGB_tuned,within-subject,scored_only,73.7,6.0,75.9,6.4,94.0,96.5,96.0,42.6,26.2,91.6
+history,SVM,LOSO,scored_only,63.6,10.2,64.0,8.8,91.1,75.1,78.0,39.8,22.1,83.4
+history,HGB,LOSO,scored_only,65.9,7.3,66.4,9.7,98.8,78.8,81.3,26.5,20.3,93.3
+history,HGB_tuned,LOSO,scored_only,70.3,5.3,69.5,5.3,98.6,77.5,77.5,42.6,33.9,93.9
++calibration,SVM,LOSO,scored_only,64.4,9.0,61.1,11.0,88.7,74.2,74.2,34.5,35.4,81.2
++calibration,HGB,LOSO,scored_only,63.8,4.2,64.0,5.0,87.1,90.3,93.8,12.9,8.9,91.6
++calibration,HGB_tuned,LOSO,scored_only,65.3,6.6,64.0,6.9,87.5,81.8,82.0,29.7,23.6,88.3
++calibration+context,SVM,LOSO,scored_only,70.0,8.9,70.7,7.9,84.5,82.6,90.5,41.8,38.0,84.7
++calibration+context,HGB,LOSO,scored_only,69.0,5.1,70.3,6.4,96.4,91.9,95.8,16.9,21.8,93.2
++calibration+context,HGB_tuned,LOSO,scored_only,73.2,6.8,73.5,6.1,95.6,89.6,89.0,36.9,39.5,90.6
++calibration+history,SVM,LOSO,scored_only,70.8,8.8,72.0,7.6,84.3,83.2,92.4,43.4,39.5,84.0
++calibration+history,SVM,within-subject,scored_only,80.3,7.0,83.0,6.9,96.0,95.7,97.0,59.0,47.2,93.0
++calibration+history,HGB,LOSO,scored_only,71.3,5.8,73.2,6.8,96.6,92.7,95.2,23.7,28.8,92.6
++calibration+history,HGB,within-subject,scored_only,77.3,5.8,79.9,6.4,98.0,97.4,96.8,46.2,35.4,94.3
++calibration+history,HGB_tuned,LOSO,scored_only,74.6,7.5,74.9,6.6,95.6,89.5,89.7,41.0,42.8,91.0
++calibration+history,HGB_tuned,within-subject,scored_only,76.8,6.7,79.4,7.5,97.6,97.4,96.8,46.2,36.2,92.8
++calibration+history+order,SVM,LOSO,scored_only,71.1,8.0,74.2,7.1,84.1,87.1,95.8,43.4,31.0,87.3
++calibration+history+order,HGB,LOSO,scored_only,74.7,7.0,77.2,7.1,96.0,92.3,95.6,34.5,38.7,92.8
++calibration+history+order,HGB_tuned,LOSO,scored_only,76.3,7.4,78.2,6.8,95.4,91.9,93.8,42.6,44.3,91.6
