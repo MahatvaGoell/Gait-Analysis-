@@ -60,9 +60,43 @@ Scored on the same 7,196 windows as the paper.
 
 Tuning gains only about 1–2 points. The SVM settings chosen change from fold to fold. HGB almost always picks learning rate 0.03 and depth 3, which is now the HGB default for further runs. Tuning matters much less than calibration and context.
 
+### O1b: calibration + 2-window history combined (`results/cycle_combined_summary.csv`) — done
+
+`study1/cycle/run_cycle_combined.py`. Calibration (O1) and the 2-window history (O2) were found
+separately; this run puts them in one model. Everything is scored on the same 6,489 windows
+(measured windows, calibration walks removed), so the rows compare directly with each other.
+
+| Config | SVM | HGB | HGB tuned |
+|---|---|---|---|
+| history only (no calibration) | 63.3 ± 10.7 | 67.8 ± 7.4 | 71.4 ± 6.2 |
+| + calibration only (no history) | 62.2 ± 9.5 | 63.7 ± 4.1 | 66.4 ± 6.1 |
+| + calibration + context (previous 1) | 67.5 ± 10.6 | 71.1 ± 4.4 | 74.1 ± 6.8 |
+| **+ calibration + history (previous 1 and 2)** | 68.3 ± 11.1 | 72.3 ± 5.5 | **75.4 ± 6.3** |
+| + calibration + history + order filter | 69.0 ± 11.3 | 75.7 ± 6.4 | 77.5 ± 6.6 |
+
+Within-subject, `+calibration+history` reaches 81.2 ± 6.2 (SVM), the best within-subject result so far.
+
+Where the gain over the previous best of 69.0 comes from, each step measured on its own:
+
+| Step | LOSO BA | Gain |
+|---|---|---|
+| O1 best (128 features, no duration, HGB) | 69.0 | — |
+| add the window duration (129 features) | 71.1 | +2.1 |
+| add the second history window | 72.3 | +1.2 |
+| use the HGB settings O3 chose (lr 0.03, depth 3) | 75.4 | +3.1 |
+
+So the combination is worth about 1 point on its own; the duration feature and the O3 settings carry
+the rest. Transition recall is where the change is largest: S→L 45.4 and L→S 43.1, against 19.3 and
+24.6 for the O1 best. `history` alone with the tuned HGB (71.4) is close to the combined result, so
+most of the transition gain comes from the history rather than from calibration.
+
+Two cautions. The order-filter row uses knowledge of the protocol order and is listed apart from the
+others for that reason. The tuned HGB setting was read off O3's per-fold choices across all eight
+subjects, so it is a default informed by every subject; a strict nested re-run inside each fold would
+be needed before this exact number goes in a paper.
+
 ### Next (Ojaswi)
 
-- Combine calibration with the 2-window history in one model, to get the best per-cycle result.
 - O4 is waiting for sir's answers.
 - O5 (amputee labels) is next.
 
