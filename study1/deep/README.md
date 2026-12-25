@@ -46,6 +46,20 @@ reached 79.22% balanced accuracy versus 74.67% for the default decision.
 Transition precision fell from 44.49% to 29.14%, so this stays a separate
 experiment from the transfer reference.
 
+Run `python -m study1.deep.run_healthy_hgb_sequence` to test whether a
+causal filter improves that decision. It learns gait-class transition
+frequencies from adjacent measured cycles in training walks. For each new
+cycle it combines the current FMG prediction with the previous posterior
+from the same limb. It resets on recording boundaries and missing cycles.
+The filter uses neither future windows nor a fixed number of steps.
+Its strength and transition decision weight are selected on inner
+validation participants. The `deep_healthy_hgb_sequence_*.csv` files
+compare it with both previous decision rules on the same held-out windows.
+The filter reached 79.69% balanced accuracy versus 79.22% for the adjusted
+pointwise decision. Its paired gain was 0.46 percentage points (95% bootstrap
+interval: -1.09 to 2.06). Macro F1 and transition precision both fell, so the
+filter remains an experiment and the reference estimator stays unchanged.
+
 ### Amputee label handoff and preflight
 
 1. Run `python -m common.amputee_labels` to generate Ojaswi's segmentation
