@@ -53,7 +53,8 @@ import time
 from pathlib import Path
 
 import numpy as np
-from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.discriminant_analysis import LinearDiscriminantAnalysis
+from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import RobustScaler, StandardScaler
 from sklearn.svm import SVC
@@ -71,7 +72,19 @@ SEED = 0
 
 # HGB settings: "fixed" is the setting used by every earlier script; "tuned" is what the nested-LOSO
 # of run_tuning.py (task O3) chose on 7 of 8 held-out subjects (results/cycle_tuning_chosen.csv).
+# LDA and the random forest are here because the letter's Methods says four classifiers were
+# compared. They had only ever run on an older, larger cohort (results/cycle_summary.csv), so the
+# sentence was not true of the cohort the tables report. Settings match what Methods describes:
+# Ledoit-Wolf shrinkage for LDA, 300 trees with sqrt(d) candidates for the forest. LDA has no
+# class_weight, so it is the one model in this dict that cannot be balanced; that is a property of
+# the method and is worth reporting rather than hiding.
 MODELS = {
+    "LDA": lambda: make_pipeline(RobustScaler(),
+                                 LinearDiscriminantAnalysis(solver="lsqr", shrinkage="auto")),
+    "RF": lambda: make_pipeline(RobustScaler(),
+                                RandomForestClassifier(n_estimators=300, max_features="sqrt",
+                                                       class_weight="balanced", random_state=SEED,
+                                                       n_jobs=-1)),
     "SVM": lambda: make_pipeline(RobustScaler(), StandardScaler(),
                                  SVC(C=10, gamma="scale", class_weight="balanced",
                                      probability=True, random_state=SEED)),
