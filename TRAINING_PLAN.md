@@ -291,6 +291,26 @@ decides which block is *called* short — by the invariance above it moves no nu
 This does not rest on O5b's probe, which collapses on amputee data. It rests on label
 self-consistency inside one participant, which needs no cross-population transfer.
 
+### Blocking before submission: two real-time numbers disagree
+
+The letter's real-time sentence comes from `results/realtime_summary.csv`, but
+`results/realtime_m2_hgb_summary.csv` reports the same model, protocol, window and 562 limb trials
+with different values:
+
+| HGB, LOSO, 300 ms | `realtime_summary.csv` (in the letter) | `realtime_m2_hgb_summary.csv` |
+|---|---|---|
+| balanced accuracy | 33.9 ± 4.2 | 35.53 ± 2.27 |
+| GI detected | 89.3\% at 0.36 s | 83.81\% at 0.36 s |
+| transition detected | 33.6\% at 0.65 s | 70.46\% at 0.41 s |
+| GT detected | 78.1\% at 0.35 s | 77.22\% at 0.44 s |
+| scored windows | 484,256 | 483,009 |
+
+Balanced accuracy and the GI and GT figures are close enough to be a seed or an eligibility
+difference, but transition detection differs by a factor of two, which looks like a change in what
+counts as a detection rather than noise. These are Mahatva's files and his track, so nothing here
+was changed. **The letter should not be submitted until he says which is current**, because it
+currently quotes the older pair, and the transition figure is the one a reviewer would question.
+
 ### The training rule matters more than the library version
 
 `run_version_check.py` runs the primary configuration under both rules in both environments, so the
