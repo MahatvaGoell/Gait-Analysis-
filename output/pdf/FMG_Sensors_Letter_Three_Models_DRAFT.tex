@@ -1,0 +1,217 @@
+\documentclass[journal]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+\raggedbottom
+
+% ---------------------------------------------------------------
+% Placeholders for runs that have NOT been executed yet.
+% Every red bracket below must be replaced by a number written by
+% a script into results/ before this letter is submitted.
+% ---------------------------------------------------------------
+\newcommand{\TBD}[1]{\textcolor{red}{\textbf{[#1]}}}
+
+\begin{document}
+
+\title{Thigh Force Myography for Gait Activity\\Classification in Healthy and\\Lower-Limb Amputee Populations}
+
+\author{
+Ojaswi Singh$^{1}$, Mahatva Goel$^{1}$, Roop Singh$^{2}$, and Ashutosh Tiwari$^{3}$%
+\thanks{$^{1}$Dept.\ of Computer Science and Engineering, Amity School of Engineering and Technology, Amity University, Noida, India.}%
+\thanks{$^{2}$Amity Institute of Defence Technology, Amity University, Noida, Uttar Pradesh, India.}%
+\thanks{$^{3}$Centre of Excellence in Affordable Healthcare, Indian Institute of Technology Kharagpur, Kharagpur, India (e-mail: ashutosht@iitkgp.ac.in).}%
+\thanks{Manuscript submitted \TBD{date}.}}
+
+\markboth{IEEE Sensors Letters}{Singh \MakeLowercase{\textit{et al.}}: Thigh FMG for Gait Activity Classification}
+\maketitle
+
+\begin{abstract}
+Powered lower-limb prostheses need a control signal that reports whether the user is starting to walk, holding a pace, changing step length, or stopping. We evaluate an eight-channel low-cost force myography (FMG) band worn on the thigh as that signal, and we report three classifiers: one subject-independent model for healthy walkers and two subject-dependent models for two classes of lower-limb amputee. Eight healthy adults and two amputee participants walked a fixed five-short/five-long step protocol while wearing the FMG band and an instrumented insole; the insole was used only to segment and label the data and never entered a classifier. Six gait activities were classified. For healthy participants the subject-independent model reached a balanced accuracy of 69.0\,$\pm$\,5.4\,\% when a two-walk calibration and the features of the two preceding cycles were supplied, against 57.5\,$\pm$\,8.1\,\% without them. The amputee models reached \TBD{BA A-I} and \TBD{BA A-II}. The results indicate that a single thigh band carries enough information for prosthesis state control, and that the dominant source of between-subject error is a per-user offset that a short calibration removes.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Force myography, gait activity classification, lower-limb prosthesis, step length, wearable sensors.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{A}{powered} lower-limb prosthesis or orthosis must set joint impedance differently when the user initiates gait, walks at a steady pace, lengthens or shortens the stride, or terminates gait. Surface electromyography (EMG) is the most studied source for this decision \cite{r1,r2,r3}, but its quality depends on electrode placement and preparation and it degrades with sweating, skin impedance, electromagnetic interference and crosstalk. Inertial measurement units \cite{r4} drift, depend on mounting orientation and describe segment motion rather than muscle activity. Pressure insoles and instrumented footwear detect gait events reliably \cite{r5,r6}, but they observe the foot--ground interaction only after it has happened, and they require an intact foot--ground interface: in a transfemoral amputee the instrumented side has neither an ankle nor a knee, and the prosthetic foot has been reported to carry comparatively little useful information \cite{r18}.
+
+Force myography (FMG) measures the force that the expanding volume of a contracting muscle exerts on force-sensitive resistors (FSRs) placed around the limb \cite{r7}. It makes no electrical contact with the skin, so it is insensitive to sweating and skin impedance, and it is low cost and light. On the lower limb it has been used to detect gait phases and events \cite{r8,r9}, classify locomotion modes \cite{r10,r11,r12}, estimate knee angle \cite{r13} and separate short from long steps \cite{r14}. Our earlier work classified six gait activities from a single thigh band in healthy walkers, but left two questions open: the subject-independent accuracy was low, and no amputee data had been analysed.
+
+This letter addresses both. Its contributions are:
+\begin{itemize}
+\item A subject-independent healthy model that recovers most of the loss from unseen users by combining a two-walk calibration with temporal context, raising balanced accuracy from 57.5\,\% to 69.0\,\%.
+\item Two subject-dependent amputee models, one per amputation class, trained and evaluated on the residual-limb band alone.
+\item A like-for-like comparison of the three models on identical activity definitions, which quantifies how much of the healthy decision boundary transfers to an amputated limb.
+\end{itemize}
+
+\section{Materials and Methods}
+
+\subsection{Participants}
+Eight healthy adults (P1--P8) and two lower-limb amputees (A1, A2) took part. All gave written informed consent. The study was approved by the Institutional Ethics Committee of the Indian Institute of Technology Kharagpur (IEC no.\ IIT/SRIC/DEAN/2025/45). Amputation characteristics are given in Table~\ref{tab:demo}; the two amputee participants define the two amputation classes used for the two subject-dependent models.
+
+\begin{table}[!t]
+\caption{Participant Characteristics}
+\label{tab:demo}
+\centering
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{lcccc}
+\toprule
+Group & $n$ & Age (y) & Amputation & Prosthesis \\
+\midrule
+Healthy (P1--P8) & 8 & \TBD{age} & --- & --- \\
+Class I (A1) & 1 & \TBD{age} & \TBD{level, side} & \TBD{type} \\
+Class II (A2) & 1 & \TBD{age} & \TBD{level, side} & \TBD{type} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Instrumentation}
+Eight FSRs (FSR400, Interlink Electronics, USA) were held in leather pockets on a flexible strap, tightened by an inflexible outer strap so that the sensors spanned the full range of muscle expansion. The FSRs lay over the rectus femoris (S1), vastus medialis (S2), between gracilis and adductor longus (S3), adductor magnus (S4), semitendinosus (S5), biceps femoris (S6), iliotibial tract (S7) and vastus lateralis (S8) \cite{r10}. Signals were amplified by an MCP6004 (Microchip), read by an Arduino Nano and transmitted over Bluetooth at 100\,Hz. Force-sensitive insoles with sixteen FSRs each (FlexiForce A301) \cite{r15} recorded centre of pressure (CoP) and vertical ground reaction force per foot at 100\,Hz. Each thigh carried a band and each shoe an insole. A push button sent a synchronisation pulse to both systems at the start of every walk. \emph{The insole signals were used only to segment and label the data and are never a classifier input.}
+
+\subsection{Protocol}
+Footfall targets were marked on the floor at 85\,cm (long) and 55\,cm (short) step lengths, and a metronome fixed the cadence at 100\,beats/min. The participant walked forward taking five long steps followed by five short steps and came to rest, then turned and walked back taking five short steps followed by five long steps. Healthy participants performed about 40 walks each, of which 331 were analysed (39--48 per participant), each limb separately. The amputee participants performed the same protocol; 81 of their 84 limb recordings were segmented (A1: 38 of 40; A2: 43 of 44). For the amputee participants the residual-limb band is the model input and the sound limb is reported separately.
+
+\subsection{Segmentation and Labelling}
+A cut was taken for each limb from that limb's own CoP. A CoP minimum (valley) corresponds to each foot contact, so a gait cycle lies between consecutive valleys. Writing $r$ for the rise out of quiet standing and $v_{0},\dots,v_{11}$ for the first twelve valleys, each limb yields twelve examples: gait initiation (GI) from $r$ to $v_{1}$; cycles 2--5 and 7--11 as short or long steps; cycle 6 as the transition (short-to-long, S$\to$L, or long-to-short, L$\to$S); and gait termination (GT) from $v_{11}$ to rest. On the one trial marked by an expert the automatic cuts agreed within 50\,ms. Walk direction was taken from the CoP excursion, which is larger in long-step cycles, and all 612 consecutive healthy walk pairs alternated as the protocol requires.
+
+Two eligibility screens were applied before any example was used. A limb recording was discarded whole when its quiet-standing baseline was not measured, that is when the 0.5\,s preceding $r$ contained gap-filled or non-finite samples: because that baseline is subtracted from every window of the recording, one gap-filled baseline contaminates all twelve of its windows even where the windows themselves are intact. This removed 37 of 627 healthy limb recordings. Individual windows containing gap-filled samples were then discarded as well, and non-finite samples were counted as gap-filled so that interpolation could not reintroduce them. Of the remaining windows, the calibration walks defined below are never scored. This leaves 6176 scored healthy examples: 504 GI, 2310 short, 2331 long, 249 S$\to$L, 271 L$\to$S and 511 GT.
+
+For the amputee recordings the healthy timing template was \emph{not} imposed: no healthy event time, amplitude or bilateral symmetry was transferred, and each amputee limb was cut on its own CoP and reviewed by hand. Of 84 amputee limb recordings, 81 were cut successfully and 3 were discarded for unresolved cuts, yielding \TBD{$n$} examples (\TBD{per-class counts}).
+
+The walking direction of the amputee trials could not be recovered the same way, and this is a finding in its own right rather than a gap in the data. The protocol places both limbs of a walk in the same direction, so the second limb is an independent check on the CoP-excursion rule. In the healthy recordings the two limbs agree in 266 of 271 walks (98.2\%). In the amputee recordings they agree in 1 of 12 walks (8.3\%), and most amputee walks yield no clear excursion evidence at all. This is the expected consequence of measuring CoP under a prosthetic foot, where the path is governed by the roll-over geometry of the prosthesis rather than by how far the participant stepped. The amputee directions were therefore taken from the protocol sheet rather than inferred from the signal, \TBD{confirm once the sheet is available}.
+
+\subsection{Features}
+The static baseline, the median of the 0.5\,s preceding $r$, was subtracted from each channel and the example was resampled to 100 points. Six statistics were taken per channel --- mean, standard deviation, RMS, 10th--90th percentile range, mean absolute successive difference and linear slope --- and the waveform was sampled at ten evenly spaced points, giving 128 features. Cycle duration was appended as a 129th feature. Features were normalised by the median and interquartile range of the training partition only.
+
+Two additions were evaluated for the healthy model. \emph{Calibration} uses the first two walks in each direction from the held-out participant to re-centre the normalisation; these walks are then excluded from scoring. \emph{Context} appends the features of the two preceding cycles of the same walk, so only past data are used.
+
+\subsection{The Three Models}
+\textbf{Model H (healthy, subject-independent).} Trained on all healthy participants but one and tested on the held-out participant, i.e.\ leave-one-subject-out (LOSO) \cite{r17}, which approximates a new user fitting the band for the first time.
+
+\textbf{Models A-I and A-II (amputee, subject-dependent).} One model per amputation class. Because a single participant represents each class, LOSO is not defined; these models are trained and tested within participant, with whole walks held out in 5-fold cross-validation, so no cycle from a test walk appears in training. This is the use case of a prosthesis calibrated to its own wearer.
+
+Four classifiers were compared: linear discriminant analysis (LDA) with Ledoit--Wolf shrinkage; a support vector machine (SVM) with an RBF kernel, $C=10$, $\gamma$ scaled to the feature variance, one-vs-one over the six classes; a random forest of 300 trees with $\sqrt{d}$ candidate features per split; and histogram gradient boosting (HGB) with 300 trees, 31 leaves and learning rate 0.1. Class weights were inversely proportional to class frequency throughout. A 1-D convolutional network was also tuned on inner validation folds as a deep-learning comparator. All scaling, feature selection and hyper-parameter choices were fitted on the training partition only.
+
+\subsection{Evaluation}
+Balanced accuracy (BA) and macro-F1 are reported as mean\,$\pm$\,standard deviation over participants, with per-class recall and the row-normalised confusion matrix. Seeds were fixed. Walk direction is derived from the insole and is provisional pending supervisory confirmation.
+
+\section{Results}
+
+\subsection{Model H: Healthy, Subject-Independent}
+Table~\ref{tab:h} shows that the single-cycle baseline reaches 57.5\,$\pm$\,8.1\,\% BA for an unseen participant against 80.5\,$\pm$\,6.5\,\% for an unseen walk of a known participant --- a 23-point generalisation gap. Calibration alone recovers about four points and context alone about four; together they recover eleven, and HGB reaches 69.0\,$\pm$\,5.4\,\%, with the standard deviation across participants falling from 8.1 to 5.4. The tuned convolutional network reached only 56.1\,$\pm$\,7.0\,\% under the same protocol, so the engineered features were retained.
+
+\begin{table}[!t]
+\caption{Model H --- Balanced Accuracy and Macro-F1 (\%), Mean $\pm$ SD over Healthy Participants}
+\label{tab:h}
+\centering
+\setlength{\tabcolsep}{3.5pt}
+\footnotesize
+\begin{tabular}{llcc}
+\toprule
+Configuration & Model & BA & Macro-F1 \\
+\midrule
+\multicolumn{4}{l}{\emph{Unseen participant (LOSO)}} \\
+128 features $+$ duration & SVM & 57.5 $\pm$ 8.1 & 53.1 $\pm$ 8.4 \\
+ & HGB & 57.3 $\pm$ 7.8 & 53.7 $\pm$ 10.1 \\
+$+$ calibration & SVM & 61.3 $\pm$ 9.0 & 60.1 $\pm$ 8.8 \\
+$+$ context & SVM & 61.5 $\pm$ 10.4 & 60.6 $\pm$ 9.4 \\
+$+$ calibration $+$ context & SVM & 67.3 $\pm$ 10.7 & 68.6 $\pm$ 9.1 \\
+ & HGB & \textbf{69.0 $\pm$ 5.4} & \textbf{71.0 $\pm$ 5.7} \\
+Tuned 1-D CNN & CNN & 56.1 $\pm$ 7.0 & 48.1 $\pm$ 7.9 \\
+\midrule
+\multicolumn{4}{l}{\emph{Unseen walk of a known participant}} \\
+128 features & SVM & 80.5 $\pm$ 6.5 & 81.6 $\pm$ 6.4 \\
+$+$ calibration $+$ context & SVM & \textbf{80.9 $\pm$ 5.9} & \textbf{83.5 $\pm$ 6.0} \\
+ & HGB & 77.4 $\pm$ 6.5 & 80.2 $\pm$ 7.2 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Per-class recall (Table~\ref{tab:hclass}) shows where the gain falls. GI, GT and both step lengths are recognised at 90--95\,\% recall for an unseen participant once calibration and context are supplied. The two transitions remain the hard classes: HGB reaches only 19.3\,\% and 24.6\,\% recall on S$\to$L and L$\to$S, while the SVM, which is weaker overall, is markedly better on exactly these two classes at 38.7\,\% and 37.0\,\%. Treating the transition as a sequence problem rather than a per-cycle one --- supplying the cycle history, or filtering the predicted label sequence for protocol order --- raised transition-aware BA to 67.9\,$\pm$\,10.5\,\%, confirming that the information is present but not separable from a single cycle.
+
+\begin{table}[!t]
+\caption{Model H --- Per-Class Recall (\%), Unseen Participant}
+\label{tab:hclass}
+\centering
+\setlength{\tabcolsep}{3pt}
+\footnotesize
+\begin{tabular}{lcccccc}
+\toprule
+Configuration & GI & Short & Long & S$\to$L & L$\to$S & GT \\
+\midrule
+Baseline SVM & 89.1 & 58.7 & 67.7 & 22.7 & 21.6 & 88.6 \\
+$+$ cal.\ $+$ ctx.\ SVM & 82.2 & 78.0 & 91.5 & \textbf{38.7} & \textbf{37.0} & 78.3 \\
+$+$ cal.\ $+$ ctx.\ HGB & \textbf{93.9} & \textbf{93.3} & \textbf{95.0} & 19.3 & 24.6 & \textbf{90.9} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Models A-I and A-II: Amputee, Subject-Dependent}
+Table~\ref{tab:amp} reports the two amputee models on the residual-limb band. \TBD{Narrative: which classifier won per class, how the two amputation classes differ, residual vs.\ sound limb.}
+
+\begin{table}[!t]
+\caption{Models A-I and A-II --- Balanced Accuracy and Macro-F1 (\%), Unseen Walks of the Same Participant}
+\label{tab:amp}
+\centering
+\setlength{\tabcolsep}{3.5pt}
+\footnotesize
+\begin{tabular}{llcc}
+\toprule
+Model & Classifier & BA & Macro-F1 \\
+\midrule
+A-I (class I) & SVM & \TBD{--} & \TBD{--} \\
+ & HGB & \TBD{--} & \TBD{--} \\
+A-II (class II) & SVM & \TBD{--} & \TBD{--} \\
+ & HGB & \TBD{--} & \TBD{--} \\
+\midrule
+H (same protocol) & SVM & 80.9 $\pm$ 5.9 & 83.5 $\pm$ 6.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Cross-Population Transfer}
+To quantify how much of the healthy decision boundary survives amputation, Model H was applied unchanged to each amputee participant, and then re-fitted with that participant's calibration walks. \TBD{Transfer BA before and after calibration, per class.}
+
+\section{Discussion}
+The healthy results isolate the dominant failure mode. Within a participant, short and long steps separate at 93--95\,\% recall, but across participants the same boundary falls to 57--67\,\% unless the model is re-centred. Muscle volume, limb circumference and the rotational placement of the band differ between wearers, and these shift the whole feature vector rather than distort its shape; this is why two calibration walks --- about twenty seconds of walking --- recover more accuracy than any change of classifier we tried, including a tuned convolutional network. For a device this is a favourable result, because a brief donning routine is acceptable where a per-user training session is not.
+
+The transitions behave differently and are not fixed by calibration. Each walk contains exactly one transition cycle, and that cycle resembles its neighbours; the signature is the change between cycles, not the cycle itself. The gain from supplying cycle history, and the fact that the lower-accuracy SVM beats HGB by roughly 15 points on precisely these two classes, both point the same way: the transition should be modelled as a change in a sequence.
+
+Comparison with insole-based classification needs care. Reported insole accuracies of 98\,\% \cite{r18} are obtained with per-subject cross-validation over gross locomotion modes such as level walking, ramps and stairs, whereas we report leave-one-subject-out accuracy on step-length discrimination within level walking, a finer distinction under a stricter protocol. The two numbers are not comparable, and we make no accuracy claim against the insole. The defensible argument is one of site viability: an insole needs an intact foot--ground interface, which a transfemoral amputee does not have on the prosthetic side, while the thigh band sits on the residual limb that actually drives the prosthesis. Because our participants wore both systems simultaneously, a genuine head-to-head on identical folds is possible and is left to future work; we note that our labels derive from insole CoP, so such a comparison is biased in the insole's favour and is conservative only if FMG wins.
+
+Limitations are the small amputee sample --- one participant per amputation class, so Models A-I and A-II are case studies and no subject-independent amputee claim is made --- a single cadence, level ground only, and segmentation from insole CoP, which an embedded device would have to replace with online event detection.
+
+A further limitation applies to the amputee labels specifically. For the healthy participants the step-length labels are confirmed by the data itself, through the 98.2\% inter-limb agreement reported above. For the amputee participants that confirmation is unavailable: the CoP excursion no longer tracks step length on the prosthetic side, so the labels rest on the protocol sheet alone. A labelling error would act on both amputee models at once, and short and long steps are precisely the classes that depend on it. The amputee results should be read with that in mind, and an independent record of step length --- a motion-capture marker or a floor-contact switch --- would settle it in any future collection. A causal real-time variant of the pipeline reached 33.9\,$\pm$\,4.2\,\% BA on 300\,ms windows, detecting GI in 89.3\,\% of trials at a median 0.36\,s and GT in 78.1\,\% at 0.35\,s, so event timing transfers to a causal setting even though full six-class labelling does not yet.
+
+\section{Conclusion}
+An eight-channel low-cost thigh FMG band classified six gait activities without any insole input. For a participant never seen in training, a two-walk calibration combined with the features of the two preceding cycles raised balanced accuracy from 57.5\,$\pm$\,8.1\,\% to 69.0\,$\pm$\,5.4\,\%, with gait initiation, gait termination and both step lengths recognised at 90--95\,\% recall. Subject-dependent models for two amputation classes reached \TBD{BA A-I} and \TBD{BA A-II} on the residual-limb band. The remaining error is concentrated in the step-length transitions, which a sequence model rather than a per-cycle classifier should address, and which is the direction of our continuing work.
+
+\begin{thebibliography}{00}
+\footnotesize
+\bibitem{r1} H. Huang, F. Zhang, L. J. Hargrove, Z. Dou, D. R. Rogers, and K. B. Englehart, ``Continuous locomotion-mode identification for prosthetic legs based on neuromuscular--mechanical fusion,'' \emph{IEEE Trans. Biomed. Eng.}, vol. 58, no. 10, pp. 2867--2875, 2011.
+\bibitem{r2} D. Joshi, B. Nakamura, and M. E. Hahn, ``High energy spectrogram with integrated prior knowledge for EMG-based locomotion classification,'' \emph{Med. Eng. Phys.}, vol. 37, no. 5, pp. 518--524, 2015.
+\bibitem{r3} D. Joshi and M. E. Hahn, ``Terrain and direction classification of locomotion transition using neuromuscular and mechanical input,'' \emph{Ann. Biomed. Eng.}, vol. 44, no. 4, pp. 1275--1284, 2016.
+\bibitem{r4} A. J. Young, A. M. Simon, N. P. Fey, and L. J. Hargrove, ``Intent recognition in a powered lower limb prosthesis using time history information,'' \emph{Ann. Biomed. Eng.}, vol. 42, no. 3, pp. 631--641, 2014.
+\bibitem{r5} A. Tiwari and D. Joshi, ``An infrared sensor-based instrumented shoe for gait events detection on different terrains and transitions,'' \emph{IEEE Sensors J.}, vol. 20, no. 18, pp. 10779--10791, 2020.
+\bibitem{r6} A. Tiwari, A. Pai, and D. Joshi, ``A shoe-mounted infrared sensor-based instrumentation for locomotion identification using machine learning methods,'' \emph{Measurement}, vol. 168, Art. no. 108458, 2020.
+\bibitem{r7} Z. G. Xiao and C. Menon, ``A review of force myography research and development,'' \emph{Sensors}, vol. 19, no. 20, Art. no. 4557, 2019.
+\bibitem{r8} X. Jiang, K. H. T. Chu, M. Khoshnam, and C. Menon, ``A wearable gait phase detection system based on force myography techniques,'' \emph{Sensors}, vol. 18, no. 4, Art. no. 1279, 2018.
+\bibitem{r9} A. K. Godiyal, H. Verma, N. Khanna, and D. Joshi, ``A force myography-based system for gait event detection in overground and ramp walking,'' \emph{IEEE Trans. Instrum. Meas.}, vol. 67, no. 10, pp. 2314--2323, 2018.
+\bibitem{r10} A. K. Godiyal, M. Mondal, S. D. Joshi, and D. Joshi, ``Force myography based novel strategy for locomotion classification,'' \emph{IEEE Trans. Human-Mach. Syst.}, 2018.
+\bibitem{r11} A. K. Godiyal, U. Singh, S. Anand, and D. Joshi, ``Analysis of force myography based locomotion patterns,'' \emph{Measurement}, vol. 140, pp. 497--503, 2019.
+\bibitem{r12} A. K. Godiyal and D. Joshi, ``Optimal force myography placement for maximizing locomotion classification accuracy in transfemoral amputees: A pilot study,'' \emph{IEEE J. Biomed. Health Inform.}, 2020.
+\bibitem{r13} A. Kumar, A. K. Godiyal, P. Joshi, and D. Joshi, ``A new force myography-based approach for continuous estimation of knee joint angle in lower limb amputees and able-bodied subjects,'' \emph{IEEE J. Biomed. Health Inform.}, 2020.
+\bibitem{r14} R. Khatavkar, A. Tiwari, R. Bajpai, and D. Joshi, ``Gait step length classification using force myography,'' in \emph{Proc. Int. Conf. Advancement in Technology (ICONAT)}, 2022, pp. 1--4.
+\bibitem{r15} A. Tiwari and D. Joshi, ``Template-based insoles for the center of pressure estimation in different foot sizes,'' \emph{IEEE Sensors Lett.}, vol. 4, no. 8, pp. 1--4, 2020.
+\bibitem{r16} F. Pedregosa \emph{et al.}, ``Scikit-learn: Machine learning in Python,'' \emph{J. Mach. Learn. Res.}, vol. 12, pp. 2825--2830, 2011.
+\bibitem{r17} S. Saeb, L. Lonini, A. Jayaraman, D. C. Mohr, and K. P. Kording, ``The need to approximate the use-case in clinical machine learning,'' \emph{GigaScience}, vol. 6, no. 5, pp. 1--9, 2017.
+\bibitem{r18} B. Chen, E. Zheng, and Q. Wang, ``A locomotion intent prediction system based on multi-sensor fusion,'' \emph{Mechatronics}, vol. 32, pp. 12--21, 2015.
+\end{thebibliography}
+
+\end{document}
