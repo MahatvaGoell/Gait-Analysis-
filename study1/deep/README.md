@@ -81,6 +81,22 @@ classifiers reached 78.62% and restored initiation recall to 95.83% at
 that decision setting. Both fall below the 79.69% causal-filter experiment
 on the same cohort.
 
+### Alternative healthy classifiers
+
+Install the optional [CatBoost 1.2.10 wheel](https://pypi.org/project/catboost/1.2.10/)
+with `python -m pip install --only-binary=:all: catboost==1.2.10`, then run
+`python -m study1.deep.run_healthy_alternative_models`. CatBoost, Extra Trees and
+their equal probability average use the same 6,176 windows, calibration,
+and LOSO folds as the healthy HGB experiments. Each model has a standard
+decision and separate training-selected pointwise and causal decisions.
+The paired intervals in `results/deep_healthy_alternative_models_summary.csv`
+compare each with the HGB causal result. This experiment uses one fixed seed,
+and the reported score spread is across the eight held-out participants.
+The highest balanced accuracy was 81.15% for the equal vote with training-tuned
+pointwise decisions, versus 79.69% for the HGB causal result. CatBoost alone
+reached 81.07% with tuned pointwise decisions. Standard CatBoost had the
+strongest macro F1 at 75.87%, with 78.36% balanced accuracy.
+
 ### Amputee label handoff and preflight
 
 1. Run `python -m common.amputee_labels` to generate Ojaswi's segmentation
