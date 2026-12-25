@@ -25,8 +25,10 @@ protocol sheet, which is already open question 1 for the supervisor in TRAINING_
 The cheap way to fix this: the protocol alternates the direction from one walk to the next, and the
 amputee recordings sit in four records (jitu_1, jitu_21, vipin_1, vipin_21). So the direction of the
 first walk of each record is enough to fill in every other walk by alternation: four answers, not
-eighty-four. That alternation itself held in 612 of 612 healthy comparisons, so it is the part of the
-protocol we have the most confidence in.
+eighty-four. That alternation itself held in every healthy case: 306 of 306 adjacent pairs with clear
+evidence on both sides, which `common/labels.py` reports as 612 of 612 comparisons because it checks
+each walk against both of its neighbours. Quote the pair count, not the comparison count. This is the
+part of the protocol we have the most confidence in.
 
 limb_role is not derivable either
 ---------------------------------
@@ -219,6 +221,6 @@ if __name__ == "__main__":
     print(f"wrote {path}")
     first = sorted({(r["subject"], r["record"]) for r in rows})
     print("\nTo fill the empty directions, the supervisor only needs the direction of the FIRST walk of")
-    print("each record; the rest follow by alternation (612/612 in the healthy data):")
+    print("each record; the rest follow by alternation (306/306 healthy pairs):")
     for subject, record in first:
         print(f"  {subject}  {record}  trial 1: short_to_long or long_to_short?")

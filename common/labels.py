@@ -110,6 +110,9 @@ if __name__ == "__main__":
     c = collections.Counter(r["direction"] for r in report)
     pairs = [tuple(map(int, r["alternates_with_neighbours"].split("/"))) for r in report]
     print(f"trials: {len(report)}  directions: {dict(c)}  (from a neighbour: {sum(r['source'] != 'own CoP evidence' for r in report)})")
-    print(f"adjacent walks with clear evidence walk in opposite directions in {sum(a for a, _ in pairs)}/{sum(b for _, b in pairs)} comparisons")
+    # Each adjacent pair is counted twice here, once from each side, so halve it before quoting a
+    # number of pairs. The letter quoted 612 as a pair count once; it is 306 pairs.
+    print(f"adjacent walks with clear evidence walk in opposite directions in {sum(a for a, _ in pairs)}/{sum(b for _, b in pairs)} comparisons, "
+          f"that is {sum(a for a, _ in pairs) // 2}/{sum(b for _, b in pairs) // 2} distinct pairs")
     graphs_by_dir = collections.Counter(dirs[(g['subject'], g['record'], g['trial'])] for g in graphs)
     print("limb graphs by direction:", dict(graphs_by_dir))
