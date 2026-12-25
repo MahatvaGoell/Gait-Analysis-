@@ -1,0 +1,9 @@
+held_out,setting,inner_balanced_accuracy_pct,inner_macro_f1_pct,learning_rate,max_depth
+Sub01_H,slow_shallow,73.5822,74.2335,0.03,3
+Sub02_H,slow_shallow,73.8899,74.9818,0.03,3
+Sub03_H,slow_shallow,73.226,73.6175,0.03,3
+Sub04_H,slow_shallow,73.9119,73.9626,0.03,3
+Sub05_H,slow_shallow,73.8429,74.8476,0.03,3
+Sub06_H,slow_shallow,76.0834,76.7411,0.03,3
+Sub07_H,slow_shallow,72.062,72.5416,0.03,3
+Sub08_H,slow_shallow,70.6168,71.6905,0.03,3

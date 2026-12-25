@@ -54,6 +54,23 @@ from training participants and includes 24 unmeasured calibration windows in
 the calibration statistics. The deep reference fits on non-calibration walks
 and computes those statistics from measured windows only.
 
+To compare the earlier HGB setting with the baseline learning rate and depth
+under this stricter policy, run
+`python -m study1.deep.run_healthy_hgb_strict_nested` in the scikit-learn 1.6.1
+environment above. It compares only rate 0.1 with unrestricted depth and
+rate 0.03 with depth 3, using inner LOSO on the seven training participants
+in each outer fold. The 708 measured calibration windows provide band
+statistics and are reserved from classifier fitting and scoring. The
+`deep_healthy_hgb_strict_nested_*.csv` outputs record each fold's choice and
+the paired comparison on the same 6,176 held-out windows.
+All eight folds chose rate 0.03 and depth 3. That measured-only result is
+75.00% balanced accuracy (SD 7.47) and 75.30% macro F1, with transition recall
+of 40.96% for short-to-long and 43.54% for long-to-short. The baseline rate
+and depth reached 71.35% balanced accuracy, a paired gain of 3.65 percentage
+points (95% bootstrap interval: 2.14 to 4.90). The alarm-guarded CatBoost
+experiments use the same scored cohort and calibration policy, with a
+separate two-participant inner validation design.
+
 ### Healthy transition and activity experiments
 
 Run `python -m study1.deep.tune_healthy_transition_decisions` to compare the
