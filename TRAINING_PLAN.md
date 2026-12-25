@@ -67,11 +67,21 @@ calibration walk fed that band's mean and SD, gap-filled ones included — again
 that windows containing estimated FMG are left out. On the healthy set 24 of the 732 calibration
 windows are not measured and all of them were going in.
 
-It was not cosmetic. Recomputing the design matrix both ways changes **2,088 of 7,080 windows across
-5 of 16 bands** (Sub04_H/L, Sub06_H/L and /R, Sub07_H/L and /R), and the largest change to a
-standardised feature is **19.6 million SD**, so at least one gap-filled window carried an extreme
-value that inflated its band's SD and crushed that band's features toward zero. Three participants
-were affected.
+How much it mattered, measured rather than guessed. Recomputing the design matrix both ways changes
+**1,728 of the 6,176 scored windows (28%), across 5 of 16 bands** (Sub04_H/L, Sub06_H/L and /R,
+Sub07_H/L and /R). But the changes are small almost everywhere: per affected band the median change
+to a standardised feature is 0.03–0.09 SD and the 99th percentile is under 0.8 SD, and the ratio of
+the buggy to the fixed calibration SD has a median of about 1.00 on every affected band.
+
+The alarming number — a change of 19.6 million SD — is **one feature of one band**, Sub06_H/R, where
+a gap-filled window inflated that single feature's calibration SD by a factor of 7×10¹⁰ and so
+crushed that one feature to zero for that band. Only three features across all five bands have an SD
+ratio above 2.
+
+So the honest reading is that the bug had to be fixed because it breaks a stated rule and because a
+destroyed feature is a real defect, not because it was moving the result: the headline configurations
+shift by 0.1–0.3 points, the same order as the earlier eligibility fix. An earlier version of this
+note and of the commit message said three participants were materially affected, which overstated it.
 
 `calibrate()` now takes the measured mask as a required positional argument. Task O1
 (`run_cycle_context.py`) never had the bug, because it drops unmeasured windows before calibrating;
