@@ -1,0 +1,9 @@
+held_out,train_on,learning_rate,max_depth,inner_balanced_accuracy
+Sub01_H,measured,0.03,3,74.6
+Sub02_H,measured,0.03,3,74.5
+Sub03_H,measured,0.03,3,74.6
+Sub04_H,measured,0.03,3,75.0
+Sub05_H,measured,0.03,3,73.2
+Sub06_H,measured,0.03,3,76.2
+Sub07_H,measured,0.3,3,71.8
+Sub08_H,measured,0.03,3,71.8

@@ -1,0 +1,4 @@
+settings,train_on,training_windows,scored_windows,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT
+sklearn default,measured,6884,6176,71.3,5.1,73.4,5.7,96.0,93.1,95.4,26.1,26.9,92.6
+O3 default,measured,6884,6176,75.7,8.0,75.3,6.6,95.4,89.0,89.3,44.6,46.9,91.4
+nested tuned,measured,6884,6176,74.9,7.0,74.9,6.0,95.4,89.0,89.7,44.2,42.8,91.4

@@ -1,5 +1,7 @@
-python,sklearn,numpy,config,model,protocol,scored_windows,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT,ba_Sub01_H,ba_Sub02_H,ba_Sub03_H,ba_Sub04_H,ba_Sub05_H,ba_Sub06_H,ba_Sub07_H,ba_Sub08_H
-3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_scaled,LOSO,6176,76.08,7.27,76.01,6.26,96.0,89.9,89.2,44.6,47.2,92.4,83.22,72.1,73.26,70.68,75.0,63.89,86.08,84.38
-3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_scaled,within-subject,6176,77.94,6.33,80.85,7.02,96.8,97.5,97.1,51.4,37.3,92.8,80.21,76.94,86.39,64.13,74.97,76.1,82.55,82.23
-3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_bare,LOSO,6176,75.79,7.09,75.73,6.03,96.2,89.8,89.1,44.2,46.5,91.6,82.59,71.41,73.05,70.73,75.0,64.01,86.02,83.48
-3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_bare,within-subject,6176,78.0,6.5,80.91,7.15,96.8,97.4,97.0,51.4,38.0,92.8,79.69,76.94,87.5,64.13,74.97,76.02,82.55,82.23
+python,sklearn,numpy,config,model,train_on,protocol,scored_windows,training_windows_per_fold,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT,ba_Sub01_H,ba_Sub02_H,ba_Sub03_H,ba_Sub04_H,ba_Sub05_H,ba_Sub06_H,ba_Sub07_H,ba_Sub08_H
+3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_scaled,measured,LOSO,6176,6884,75.2,6.65,75.16,5.82,95.6,89.4,89.9,41.4,45.0,92.6,81.67,70.02,74.69,72.6,74.88,62.35,82.7,82.73
+3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_scaled,scored_only,LOSO,6176,6176,74.83,7.62,74.92,6.64,95.2,89.9,89.8,41.0,43.5,92.0,80.94,69.27,72.25,70.09,76.03,61.47,86.38,82.19
+3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_bare,measured,LOSO,6176,6884,75.48,7.08,75.38,6.13,95.8,89.5,90.2,43.0,45.8,92.0,82.19,70.25,76.29,71.32,74.07,62.36,84.63,82.73
+3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_bare,measured,within-subject,6176,6884,78.27,6.47,81.07,6.96,97.2,97.4,96.9,52.2,38.4,92.6,79.69,76.94,87.5,64.7,74.97,76.29,83.88,82.23
+3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_bare,scored_only,LOSO,6176,6176,74.5,7.56,74.63,6.7,95.2,89.8,89.8,40.2,42.8,91.6,80.48,69.66,71.63,69.36,75.33,61.4,86.05,82.12
+3.12.14,1.9.1,2.5.5,+calibration+history,HGB_tuned_bare,scored_only,within-subject,6176,6176,77.02,5.83,79.72,6.32,97.4,97.2,96.9,43.8,38.0,93.9,76.93,75.99,85.33,66.24,74.41,72.54,83.34,81.35
