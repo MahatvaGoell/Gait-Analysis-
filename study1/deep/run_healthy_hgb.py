@@ -7,6 +7,7 @@ existing per-cycle experiments. Each model feature comes from FMG or cycle durat
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import hashlib
 import pickle
@@ -35,6 +36,7 @@ METRICS = ("balanced_accuracy", "macro_f1")
 WALK_DIRECTIONS = {"short_to_long", "long_to_short"}
 PREFIX = ROOT / "results" / "deep_healthy_hgb"
 MODEL_PATH = OUT / "healthy_hgb.joblib"
+UNCALIBRATED_MODEL_PATH = OUT / "healthy_hgb_uncalibrated.joblib"
 
 
 def trial_key(graph):
@@ -146,7 +148,21 @@ def write_csv(suffix, rows, prefix=PREFIX):
                              else value for key, value in row.items()})
 
 
+def export_reference(path, representation, X, y, subjects, dataset_sha256):
+    model = HistGradientBoostingClassifier(**MODEL_SETTINGS).fit(X, y)
+    joblib.dump({"estimator": model, "representation": representation, "dataset_sha256": dataset_sha256,
+                 "classes": list(model.classes_), "training_subjects": sorted(set(subjects)),
+                 "training_windows": len(y), "sklearn_version": sklearn.__version__}, path)
+    saved = joblib.load(path)["estimator"]
+    np.testing.assert_array_equal(model.predict(X[:32]), saved.predict(X[:32]))
+    print(f"Saved healthy transfer estimator to {path.relative_to(ROOT)}", flush=True)
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--export-uncalibrated-reference", action="store_true",
+                        help="Fit the healthy history-only transfer model without rerunning evaluation.")
+    args = parser.parse_args()
     content = (OUT / "healthy_graphs.pkl").read_bytes()
     source = pickle.loads(content)
     dirs, _ = directions(source)
@@ -177,6 +193,11 @@ def main():
     if set(trials[calibration]) & set(scored_trials):
         raise ValueError("Calibration walks overlap with scored walks")
     inputs = representations(rows, bands, calibration)
+    if args.export_uncalibrated_reference:
+        with threadpool_limits(limits=4):
+            export_reference(UNCALIBRATED_MODEL_PATH, "history", inputs["history"][scored], y,
+                             scored_subjects, dataset_sha256)
+        return
     summaries, participants, matrices = [], [], []
     loso = list(loso_splits(scored_subjects))
     within = list(within_subject_splits(scored_subjects, scored_trials))
@@ -197,18 +218,11 @@ def main():
             matrices.extend(matrix)
             print(f"{protocol} {name}: BA {summary['balanced_accuracy_mean']:.2f}%, "
                   f"macro-F1 {summary['macro_f1_mean']:.2f}% ({perf_counter() - start:.1f}s)", flush=True)
-        X = inputs[PRIMARY][scored]
-        model = HistGradientBoostingClassifier(**MODEL_SETTINGS).fit(X, y)
-        joblib.dump({"estimator": model, "representation": PRIMARY, "dataset_sha256": dataset_sha256,
-                     "classes": list(model.classes_), "training_subjects": sorted(set(scored_subjects)),
-                     "training_windows": len(y), "sklearn_version": sklearn.__version__}, MODEL_PATH)
-        saved = joblib.load(MODEL_PATH)["estimator"]
-        np.testing.assert_array_equal(model.predict(X[:32]), saved.predict(X[:32]))
+        export_reference(MODEL_PATH, PRIMARY, inputs[PRIMARY][scored], y, scored_subjects, dataset_sha256)
     paired_intervals(summaries, participants)
     write_csv("summary", summaries)
     write_csv("per_subject", participants)
     write_csv("confusion", matrices)
-    print(f"Saved healthy transfer estimator to {MODEL_PATH.relative_to(ROOT)}", flush=True)
 
 
 if __name__ == "__main__":

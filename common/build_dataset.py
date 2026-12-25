@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import json
 import pickle
 import sys
 from pathlib import Path
@@ -34,6 +35,7 @@ AMPUTEE = [name for name in sorted(SUBJECTS) if name.endswith("_A")]
 STEPS = ["S1", "S2", "S3", "S4", "S5", "T", "L1", "L2", "L3", "L4", "L5"]
 BASELINE_SAMPLES = 50
 REVIEW_FIELDS = ("subject", "record", "trial", "side", "decision", "walking_direction", "limb_role")
+DIRECTION_FLIP = {"short_to_long": "long_to_short", "long_to_short": "short_to_long"}
 
 
 def read_rows(path: Path) -> list[dict]:
@@ -111,40 +113,69 @@ def amputee_review_inventory() -> list[dict]:
     return inventory
 
 
-def read_amputee_approvals(path: Path) -> dict:
+def complete_amputee_review(rows: list[dict], protocol: dict) -> list[dict]:
+    """Fill approved rows from confirmed block starts and affected sides."""
+    completed = []
+    for row in rows:
+        if row["decision"].strip().lower() != "approve":
+            completed.append(row)
+            continue
+        subject, record, side = row["subject"].strip(), row["record"].strip(), row["side"].strip().upper()
+        participant = protocol.get(subject, {})
+        block = participant.get("records", {}).get(record, {})
+        first = block.get("trial_1_direction")
+        if first not in DIRECTION_FLIP or block.get("alternation_confirmed") is not True:
+            raise ValueError(f"{subject}/{record}: need confirmed trial 1 direction and alternation")
+        affected = participant.get("amputated_side")
+        if affected not in {"L", "R", "both"}:
+            raise ValueError(f"{subject}: need a confirmed affected side (L, R or both)")
+        trial = int(row["trial"])
+        if trial < 1:
+            raise ValueError(f"{subject}/{record}: trial numbers must start at 1")
+        direction = first if trial % 2 else DIRECTION_FLIP[first]
+        role = "amputated" if affected in {side, "both"} else "intact"
+        completed.append({**row, "walking_direction": direction, "limb_role": role,
+                          "direction_confidence": "confirmed block start and alternation"})
+    return completed
+
+
+def read_amputee_approvals(path: Path, protocol: dict | None = None) -> dict:
     """Load explicit review decisions. Blank and excluded rows do not enter training."""
-    approvals = {}
-    seen, directions, roles = set(), {}, {}
     with path.open(encoding="utf-8-sig", newline="") as handle:
         reader = csv.DictReader(handle)
         missing = set(REVIEW_FIELDS) - set(reader.fieldnames or ())
         if missing:
             raise ValueError(f"Missing review columns: {', '.join(sorted(missing))}")
-        for row in reader:
-            key = row["subject"].strip(), row["record"].strip(), int(row["trial"]), row["side"].strip().upper()
-            if key in seen or key[0] not in AMPUTEE or key[3] not in {"L", "R"}:
-                raise ValueError(f"Duplicate or invalid review key: {key}")
-            seen.add(key)
-            decision = row["decision"].strip().lower()
-            if decision in {"", "exclude"}:
-                continue
-            direction = row["walking_direction"].strip().lower()
-            role = row["limb_role"].strip().lower()
-            if (decision != "approve" or direction not in {"short_to_long", "long_to_short"}
-                    or role not in {"amputated", "intact"}):
-                raise ValueError(f"{key}: approval needs a walking direction and a limb role")
-            if directions.setdefault(key[:3], direction) != direction:
-                raise ValueError(f"{key[:3]}: both limbs must have the same walking direction")
-            limb = key[0], key[3]
-            if roles.setdefault(limb, role) != role:
-                raise ValueError(f"{limb}: limb role differs across approved recordings")
-            approvals[key] = direction, role
+        rows = list(reader)
+    if protocol is not None:
+        rows = complete_amputee_review(rows, protocol)
+    approvals = {}
+    seen, directions, roles = set(), {}, {}
+    for row in rows:
+        key = row["subject"].strip(), row["record"].strip(), int(row["trial"]), row["side"].strip().upper()
+        if key in seen or key[0] not in AMPUTEE or key[2] < 1 or key[3] not in {"L", "R"}:
+            raise ValueError(f"Duplicate or invalid review key: {key}")
+        seen.add(key)
+        decision = row["decision"].strip().lower()
+        if decision in {"", "exclude"}:
+            continue
+        direction = row["walking_direction"].strip().lower()
+        role = row["limb_role"].strip().lower()
+        if (decision != "approve" or direction not in DIRECTION_FLIP
+                or role not in {"amputated", "intact"}):
+            raise ValueError(f"{key}: approval needs a confirmed walking direction and a limb role")
+        if directions.setdefault(key[:3], direction) != direction:
+            raise ValueError(f"{key[:3]}: both limbs must have the same walking direction")
+        limb = key[0], key[3]
+        if roles.setdefault(limb, role) != role:
+            raise ValueError(f"{limb}: limb role differs across approved recordings")
+        approvals[key] = direction, role
     return approvals
 
 
-def build_amputee(reviewed: Path) -> list[dict]:
+def build_amputee(reviewed: Path, protocol: dict | None = None) -> list[dict]:
     """Build only reviewed cuts, with signal flags preserved for window screening."""
-    approvals = read_amputee_approvals(reviewed)
+    approvals = read_amputee_approvals(reviewed, protocol)
     missing = set(AMPUTEE) - {key[0] for key in approvals}
     if missing:
         raise ValueError(f"No approved limb recordings for {', '.join(sorted(missing))}")
@@ -176,22 +207,28 @@ def build_amputee(reviewed: Path) -> list[dict]:
             path = source_root / record / f"trial_{trial:02d}_{side.lower()}_segmented.csv"
             times, values, estimated = parse_csv(path)
             rest_s = float(cut["rest_s"])
-            if not np.isfinite(rest_s) or not times[0] <= rest_s <= times[-1] + 0.005:
+            if not len(times) or not np.isfinite(rest_s) or not times[0] <= rest_s <= times[-1] + 0.005:
                 raise ValueError(f"{review_key}: reviewed rest time is outside the recording")
             rest = int(np.argmin(np.abs(times - rest_s)))
             if (not 0 < rise <= valleys[0]
                     or not all(a < p < b for a, p, b in zip(valleys, peaks, ends))
                     or ends[:-1] != valleys[1:]
-                    or not ends[-1] < rest < len(times)):
-                raise ValueError(f"{review_key}: reviewed onset, stances or rest are out of order")
+                    or not ends[-1] < len(times)):
+                raise ValueError(f"{review_key}: reviewed onset or stances are out of order")
+            inferred_terminal = cut.get("GT_start_kind") == "landing_time_from_other_limb_rhythm"
             direction, role = approvals[review_key]
+            metadata = (protocol or {}).get(subject, {})
             fmg = values[:, :8].astype(np.float32)
             graphs.append({
                 "subject": subject, "record": record, "trial": trial, "side": side,
                 "walking_direction": direction, "limb_role": role, "population": subject,
+                "amputation_level": metadata.get("amputation_level"),
+                "prosthesis_type": metadata.get("prosthesis_type"),
                 "fmg": fmg, "estimated": estimated[:, :8].copy(),
                 "rise": rise, "valleys": valleys + [ends[-1]], "peaks": peaks,
                 "rest": rest, "n": len(times),
+                "exclude_gt": inferred_terminal or rest <= ends[-1],
+                "exclude_last_cycle": inferred_terminal,
                 "baseline": np.nanmedian(fmg[max(0, rise - BASELINE_SAMPLES):rise], axis=0),
             })
     if remaining:
@@ -206,7 +243,11 @@ def main() -> None:
                       help="Write an inventory of candidate cuts for manual review.")
     mode.add_argument("--amputee-labels", type=Path, metavar="REVIEWED.csv",
                       help="Build the amputee dataset from explicit review decisions.")
+    parser.add_argument("--confirmed-protocol", type=Path, metavar="CONFIRMED.json",
+                        help="Fill reviewed amputee rows from confirmed block starts and affected sides.")
     args = parser.parse_args()
+    if args.confirmed_protocol and not args.amputee_labels:
+        parser.error("--confirmed-protocol requires --amputee-labels")
     OUT.mkdir(exist_ok=True)
     if args.amputee_review:
         rows = amputee_review_inventory()
@@ -221,7 +262,9 @@ def main() -> None:
         return
     if args.amputee_labels:
         try:
-            graphs = build_amputee(args.amputee_labels)
+            protocol = (json.loads(args.confirmed_protocol.read_text(encoding="utf-8-sig"))
+                        if args.confirmed_protocol else None)
+            graphs = build_amputee(args.amputee_labels, protocol)
         except (OSError, ValueError) as exc:
             parser.exit(1, f"Amputee dataset not built: {exc}\n")
         path = OUT / "amputee_graphs.pkl"

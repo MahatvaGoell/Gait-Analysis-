@@ -25,6 +25,14 @@ calibrated plus history feature array from `representations`. Its recorded score
 come from separate out-of-fold models. Cycle boundaries are provided by the
 reference annotations, so this measures per-cycle classification.
 
+For the current healthy dataset, the strict reference scores 6,176 windows and
+has 74.67% balanced accuracy under LOSO. An audit against
+`cycle_combined_summary.csv` found the same class labels for every shared
+window. The other cohort has 313 extra windows: 266 from limb recordings with
+an unmeasured standing baseline, 7 with non-finite scored FMG, and 40 assigned
+to calibration after baseline screening in the strict reference. These two
+scores therefore describe different evaluation cohorts.
+
 Run `python -m study1.deep.tune_healthy_transition_decisions` to compare the
 default HGB decision with a common probability multiplier for the two
 transition classes. For each held-out participant, two training participants
@@ -33,26 +41,46 @@ on those two participants. The final fold model uses all eligible outer
 training participants. Both decisions use the same model probabilities and
 test windows. The separate `deep_healthy_hgb_transition_decisions_*.csv` files
 record the chosen settings, transition precision, per-class recall and
-paired confidence intervals.
+paired confidence intervals. On the same 6,176 windows, the adjusted decision
+reached 79.22% balanced accuracy versus 74.67% for the default decision.
+Transition precision fell from 44.49% to 29.14%, so this stays a separate
+experiment from the transfer reference.
 
 ### Amputee label handoff and preflight
 
-1. Run `python -m common.build_dataset --amputee-review`. Save a separate
-   reviewed copy of `datasets/amputee_review_inventory.csv`. Set `decision` to
-   `approve` or `exclude`. For approved rows, enter `short_to_long` or
-   `long_to_short` in `walking_direction`, and `amputated` or `intact` in
-   `limb_role`. If a cutoff needs correction, update the source cut table before
-   approving the row. Blank decisions stay out of training.
-2. Run `python -m common.build_dataset --amputee-labels path/to/reviewed.csv`.
-   This checks the approved boundaries against the original signal exports and
-   writes `datasets/amputee_graphs.pkl`.
+1. Run `python -m common.amputee_labels` to generate Ojaswi's segmentation
+   review in `datasets/amputee_review_template.csv`. Segmentation approvals
+   still need confirmed walking directions and limb roles. Preserve the
+   generated table and fill a separate copy when the mentor provides them.
+2. Run `python -m common.build_dataset --amputee-labels path/to/reviewed.csv`
+   with confirmed row-level directions and limb roles. If the mentor confirms
+   the first walk and alternation in each recording block, use the original
+   template and add `--confirmed-protocol path/to/confirmed.json` instead.
+   The JSON is keyed by participant ID. Each participant has an
+   `amputated_side` of `L`, `R` or `both`, and a `records` object keyed
+   by the original recording names. Each record has a `trial_1_direction`
+   of `short_to_long` or `long_to_short` and `alternation_confirmed: true`.
+   The builder uses the original trial numbers, including gaps left by
+   excluded trials. Participant fields `amputation_level` and `prosthesis_type`
+   are recorded when supplied. Keep confirmed label data under `datasets/`.
+   The command checks the cuts against the source exports and writes
+   `datasets/amputee_graphs.pkl`.
 3. Run `python -m study1.deep.run_amputee_hgb --preflight` to check calibration
    coverage, available trials and class support in the training folds.
-4. Run `python -m study1.deep.run_amputee_hgb` with the healthy HGB estimator
-   available. It scores that estimator with each person's calibration and compares
-   it with a separately fitted personalized HGB on the same held-out whole walks.
+4. With the calibrated healthy estimator available, run
+   `python -m study1.deep.run_healthy_hgb --export-uncalibrated-reference`
+   to prepare the history-only healthy estimator for the direct-transfer control.
+   Run `python -m study1.deep.run_amputee_hgb` to compare direct healthy transfer,
+   healthy transfer with each person's calibration, and personalized HGB on
+   the same held-out whole walks.
    Results include each participant's combined score and scores by limb role.
    The personalized estimators are local files under `datasets/`.
+
+The amputee evaluator leaves out a GT window when the recorded rest is at or
+before the final boundary. When that boundary was inferred from the other
+limb's rhythm, it also leaves out the final walking cycle, which shares the
+uncertain boundary. The earlier supported windows stay eligible. The results
+count terminal exclusions separately from missing or estimated FMG.
 
 ### Completed CNN input comparison
 

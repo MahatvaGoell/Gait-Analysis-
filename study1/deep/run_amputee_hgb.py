@@ -16,9 +16,17 @@ from common.evaluate import confusion, scores, within_subject_splits
 from common.labels import CLASSES
 from study1.cycle.run_transitions import build
 from study1.deep.run_healthy_hgb import (
-    MODEL_PATH, MODEL_SETTINGS, PRIMARY, evaluate, prepare_graphs, representations, trial_key,
+    MODEL_PATH, MODEL_SETTINGS, PRIMARY, UNCALIBRATED_MODEL_PATH,
+    evaluate, prepare_graphs, representations, trial_key,
 )
 from study1.realtime.run_realtime import calibration_trials
+
+
+def uncertain_terminal_window(row, graph):
+    if row["label"] == "GT":
+        return graph.get("exclude_gt", False)
+    # GI occupies position zero. The final stance runs into the terminal boundary.
+    return graph.get("exclude_last_cycle", False) and row["position"] == len(graph["valleys"]) - 2
 
 
 def cohort(graphs, subject):
@@ -27,7 +35,8 @@ def cohort(graphs, subject):
     eligible, excluded = prepare_graphs(selected, dirs)
     reserved = calibration_trials(eligible, dirs)
     candidates = build(eligible, dirs)
-    rows = [r for r in candidates if r["measured"]]
+    supported = [r for r in candidates if not uncertain_terminal_window(r, eligible[r["graph"]])]
+    rows = [r for r in supported if r["measured"]]
     if not rows:
         raise ValueError(f"{subject}: no reviewed windows have a measured baseline and signal")
     row_graphs = [eligible[row["graph"]] for row in rows]
@@ -37,7 +46,8 @@ def cohort(graphs, subject):
     cal = np.array([key in reserved for key in keys])
     if set(trials[cal]) & set(trials[~cal]):
         raise ValueError(f"{subject}: a calibration walk is also in the scoring cohort")
-    X = representations(rows, bands, cal)[PRIMARY][~cal]
+    features = representations(rows, bands, cal)
+    X = features[PRIMARY][~cal]
     y = np.array([row["label"] for row in rows])[~cal]
     roles = np.array([g["limb_role"] for g in row_graphs])[~cal]
     subjects = np.repeat(subject, len(y))
@@ -55,8 +65,9 @@ def cohort(graphs, subject):
     counts = {"reviewed_limb_graphs": len(selected), "scored_trials": len(set(trials)),
               "calibration_trials": len(reserved), "calibration_windows": int(cal.sum()),
               "excluded_baseline_graphs": excluded["unmeasured_baseline_limb_graphs"],
-              "excluded_signal_windows": len(candidates) - len(rows)}
-    return X, y, roles, subjects, trials, folds, counts
+              "excluded_terminal_windows": len(candidates) - len(supported),
+              "excluded_signal_windows": len(supported) - len(rows)}
+    return X, y, roles, subjects, trials, folds, counts, features["history"][~cal]
 
 
 def report(subject, y, roles, trials, predictions, counts, provenance):
@@ -93,22 +104,28 @@ def main():
     content = dataset.read_bytes()
     graphs = pickle.loads(content)
     prepared = {subject: cohort(graphs, subject) for subject in AMPUTEE}
-    for subject, (_, y, _, _, _, folds, counts) in prepared.items():
+    for subject, (_, y, _, _, _, folds, counts, _) in prepared.items():
         print(f"{subject}: {len(y)} eligible windows across {counts['scored_trials']} trials "
               f"in {len(folds)} folds; {counts['calibration_trials']} dedicated calibration trials.", flush=True)
     if args.preflight:
         return
     healthy = joblib.load(MODEL_PATH)
+    uncalibrated = joblib.load(UNCALIBRATED_MODEL_PATH)
     if healthy["representation"] != PRIMARY:
         raise ValueError("Healthy estimator expects a different input representation")
+    if (uncalibrated["representation"] != "history"
+            or uncalibrated["dataset_sha256"] != healthy["dataset_sha256"]):
+        raise ValueError("Uncalibrated reference must use history-only features and the same healthy dataset")
     summaries, matrices = [], []
     provenance = {"amputee_dataset_sha256": hashlib.sha256(content).hexdigest(),
                   "healthy_dataset_sha256": healthy["dataset_sha256"]}
     with threadpool_limits(limits=4):
-        for subject, (X, y, roles, subjects, trials, folds, counts) in prepared.items():
+        for subject, (X, y, roles, subjects, trials, folds, counts, X_uncalibrated) in prepared.items():
+            zero_shot = uncalibrated["estimator"].predict(X_uncalibrated)
             transfer = healthy["estimator"].predict(X)
             personal = evaluate(X, y, subjects, trials, folds, "within-subject")
-            predictions = {"healthy_calibrated": transfer, "personalized": personal}
+            predictions = {"healthy_uncalibrated": zero_shot, "healthy_calibrated": transfer,
+                           "personalized": personal}
             rows, confusion_rows = report(subject, y, roles, trials, predictions, counts, provenance)
             summaries.extend(rows)
             matrices.extend(confusion_rows)
