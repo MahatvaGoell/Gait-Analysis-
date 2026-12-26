@@ -515,6 +515,40 @@ carrying the class separation, and there it is dramatic: gait termination is nev
 from S1 S2 S8. The per-cycle model is gentler about it — no class collapses, it just loses three
 points — but the sign is the same in two pipelines that share no code.
 
+**A third ablation existed already, from October, and agrees too.** `results/extra_svm_channels.csv`
+(`study1/cycle/run_extra.py`, 28 Oct) is a compartment ablation on the *single-cycle SVM* on the
+older, larger cohort — a different model, a different representation and a different cohort from
+either of the other two:
+
+| compartment | LOSO BA | against all 8 (55.9) |
+|---|---|---|
+| anterior only (S1 S2 S8) | 50.5 | **−5.4** |
+| without anterior (S3--S7) | 53.1 | −2.8 |
+| medial only (S3 S4) | 49.5 | −6.4 |
+| without medial | 56.4 | **+0.5** |
+| posterior only (S5 S6) | 51.3 | −4.6 |
+| without posterior | 53.4 | −2.5 |
+| lateral only (S7) | 55.5 | −0.4 |
+| without lateral | 55.9 | **0.0** |
+
+So three runs, sharing no model, no representation and in one case no cohort, all say the same two
+things: **the anterior-only subset is the weak one**, and **channels can be dropped without cost**
+(here the whole medial pair, or the lateral one, for nothing). The October file also has every single
+channel alone, where S7 alone reaches 55.5 of the band's 55.9 — which is the same oddity tonight's
+run shows with S1 alone, and the same likely cause: 128 or 389 features on this many windows
+overfits an RBF margin, and removing channels regularises it.
+
+**None of this was cited anywhere.** Three ablations sat in `results/` while the letter said nothing
+about why the band has eight sensors.
+
+**One dependency to be honest about.** Every one of the three names channels as S1--S8 by assuming
+array column 0 is S1, and nothing in `datasets/healthy_graphs.pkl` records the mapping — the graphs
+carry a bare (n, 8) array. Three scripts assume it independently (`run_extra.py` since October,
+Mahatva's real-time ablation, and tonight's `run_channel_ablation.py`), which makes it consistent,
+not confirmed. **The claim "four channels suffice" does not depend on it; the claim "which four"
+does.** That raises question 7 below from a documentation detail to something a letter sentence
+rests on.
+
 **It is now in the letter** (26 Dec), in Results and in the contributions paragraph, which is the
 scope answer we did not have. What it cost, so the trade can be reversed if sir disagrees:
 
@@ -977,4 +1011,9 @@ participant**, and the data answered the rest (see O5c).
    the section above. Deleting it costs nothing, so this only blocks submission if the answer is yes.
 6. Which recordings hold normal-step walking? Until they are found, the normal-step class is missing.
 7. GI and GT definitions: from standing to the first contact, or including the first step(s)?
-8. Are the band and insole on both sides, and does channel 1–8 equal S1–S8?
+8. **Does array column 1--8 equal sensor S1--S8 (needed), and are the band and insole on both
+   sides?** This was a documentation detail until tonight. It is now load-bearing: the letter names
+   S3--S6 and S1 S2 S8 in its channel-ablation sentence, and nothing in the built dataset records the
+   mapping — the limb graphs carry a bare eight-column array. Three scripts assume column 0 is S1
+   independently, which makes them consistent with each other and with nothing else. If the mapping
+   is different, "four channels suffice" survives unchanged and "which four" does not.
