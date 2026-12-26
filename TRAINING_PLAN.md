@@ -515,7 +515,23 @@ carrying the class separation, and there it is dramatic: gait termination is nev
 from S1 S2 S8. The per-cycle model is gentler about it — no class collapses, it just loses three
 points — but the sign is the same in two pipelines that share no code.
 
-**This is the sensor result the letter does not have**, and the journal's scope rule is asking for
+**It is now in the letter** (26 Dec), in Results and in the contributions paragraph, which is the
+scope answer we did not have. What it cost, so the trade can be reversed if sir disagrees:
+
+- the insole-comparison paragraph lost its hedging ("a finer distinction under a stricter protocol")
+  and its closing "a head-to-head on identical folds is left to future work";
+- the amputee-direction paragraph lost its elaboration — the 98.2 % and 8.3 % parentheticals, "the
+  128 features", "all twelve limb-pooled rows **and on** 34 of the 36" — every claim kept, none of
+  the supporting words;
+- the order-filter sentence lost "not as the model's result".
+
+None of those is a claim; all of them were a second way of saying something already said. The letter
+is still four pages with no overfull boxes and `check_letter_numbers.py` still passes on all 36
+figures. **All of this page arithmetic is provisional**, since it is IEEEtran at 10 pt and the
+journal wants `IEEE_lsens` at 9 pt, which will very likely hold more — in which case some of the
+hedging above can come back.
+
+**This was the sensor result the letter did not have**, and the journal's scope rule is asking for
 exactly it. A reviewer who knows `r12` will ask why eight; "four would do, three anterior would not"
 answers them and is a device claim rather than an algorithm claim. One sentence in Results and one in
 the contributions paragraph would cover it — the page budget is the obstacle, and the page budget is
