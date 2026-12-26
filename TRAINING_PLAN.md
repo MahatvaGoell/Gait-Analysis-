@@ -510,6 +510,19 @@ two, so on that environment the tracks agree to within the scaler choice. On 1.6
 this note called the gap a flat one point and unexplained; that was written from the 1.6.1 column
 alone, before the 1.9.1 numbers existed, and it overstated the disagreement.
 
+**The rule across the whole table, not just the primary row (26 Dec).** With both summaries now
+regenerated post-fix, the two files share 24 rows. `measured` reads higher on 15, lower on 4 and
+equal on 5; the mean difference is +0.52, the range −1.0 to +1.8. Over the ten rows that are actually
+in the letter's Table I it never reads lower, and the spread is 0.0 to 1.8. So the published figures
+are the conservative ones under either reading, and the letter now says so in one clause — this is
+the first question a reviewer will ask about an unsupervised calibration and it should not be left to
+the rebuttal.
+
+The four rows where `scored_only` reads higher are `+calibration` SVM (−1.0), `+calibration+context`
+SVM (−0.3), `+calibration+history+order` HGB (−0.4) and `+calibration` HGB (−0.2) — all small, none
+in the letter, and no pattern beyond the SVM being noisier. The effect is concentrated in HGB_tuned,
+which gains on all six of its LOSO rows.
+
 What remains worth asking him is narrow: whether his `representations()` keeps the calibration
 windows in the array as history predecessors for the first scored window of each walk once they stop
 being training data, or subsets them out entirely. That would change those windows' features rather
