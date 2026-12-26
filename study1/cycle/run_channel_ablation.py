@@ -17,7 +17,9 @@ calibration and scoring are imported from run_cycle_combined.py rather than reim
 
     python -m study1.cycle.run_channel_ablation [--train-on scored_only|measured]
 
-Writes results/cycle_channel_ablation_summary.csv (plus per-subject and confusion files per row).
+Writes results/cycle_channel_ablation_<rule>_summary.csv, where <rule> is the --train-on value,
+plus per-subject and confusion files per row under the same prefix. Both rules are suffixed;
+neither is the implicit default, because sharing one name let the second run destroy the first.
 """
 from __future__ import annotations
 
@@ -75,7 +77,13 @@ if __name__ == "__main__":
     args = ap.parse_args()
     RESULTS.mkdir(exist_ok=True)
     C.TRAIN_ON = args.train_on            # summarise() records it in every row
-    C.PREFIX = "cycle_channel_ablation"   # and names the per-subject and confusion files with it
+    # The rule goes in the file name, for both rules, with neither left implicit. Until 26 Dec this
+    # was the flat string "cycle_channel_ablation", so running the second rule silently overwrote the
+    # first one's summary, per-subject and confusion files -- including the ones the letter's sensor
+    # sentence rests on. Nothing warned, because the overwrite is what writing a file does. Note that
+    # run_cycle_combined.py leaves "measured" unsuffixed, so do not copy that convention here: the
+    # whole point is that a reader should not have to know which rule a script defaults to.
+    C.PREFIX = f"cycle_channel_ablation_{args.train_on}"   # also names the per-subject/confusion files
 
     with (ROOT / "datasets" / "healthy_graphs.pkl").open("rb") as fh:
         graphs = pickle.load(fh)
@@ -132,7 +140,7 @@ if __name__ == "__main__":
             summary.append(row)
             print(f"    ({time.time() - t0:.0f}s, {X.shape[1]} features)", flush=True)
 
-    out = RESULTS / "cycle_channel_ablation_summary.csv"
+    out = RESULTS / f"{C.PREFIX}_summary.csv"
     with out.open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(summary[0]), lineterminator="\n")
         w.writeheader()

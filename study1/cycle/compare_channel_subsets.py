@@ -7,7 +7,8 @@ reads the per-subject files that run wrote and reports, for each subset, the mea
 per-participant difference from the full band, a paired t over the eight folds, and how many folds
 the subset loses on.
 
-It writes results/cycle_channel_ablation_paired.csv.
+It writes results/cycle_channel_ablation_<rule>_paired.csv, where <rule> is the --train-on value
+and must match the rule the ablation itself was run under.
 
 Two cautions that belong with any number it prints:
 
@@ -20,6 +21,7 @@ Two cautions that belong with any number it prints:
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import math
 from pathlib import Path
@@ -32,8 +34,8 @@ SUBSETS = ("posterior_4_S3_S4_S5_S6", "spread_4_S1_S3_S5_S7",
 MODELS = ("HGB_tuned", "SVM")
 
 
-def per_subject(tag: str, model: str) -> dict[str, float]:
-    path = RESULTS / f"cycle_channel_ablation_{tag}_{model}_LOSO_per_subject.csv"
+def per_subject(tag: str, model: str, rule: str = "scored_only") -> dict[str, float]:
+    path = RESULTS / f"cycle_channel_ablation_{rule}_{tag}_{model}_LOSO_per_subject.csv"
     if not path.exists():
         raise SystemExit(f"{path} not found; run study1.cycle.run_channel_ablation first")
     return {r["subject"]: float(r["balanced_accuracy"]) for r in csv.DictReader(path.open())}
@@ -67,15 +69,24 @@ def two_tailed_p(t: float, df: int) -> float:
 
 
 if __name__ == "__main__":
+    # The rule is named explicitly and goes in the output file name, matching run_channel_ablation.py.
+    # It has to match the rule the ablation was run under: the per-subject files it reads are written
+    # per rule, so a mismatch is a FileNotFoundError rather than a wrong number, which is the right
+    # failure for this to have.
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--train-on", choices=("measured", "scored_only"), default="scored_only",
+                    help="the letter reports scored_only, so that is the default here")
+    args = ap.parse_args()
+
     out = []
     for model in MODELS:
-        base = per_subject(BASE, model)
+        base = per_subject(BASE, model, args.train_on)
         subjects = sorted(base)
         n = len(subjects)
         print(f"\n{model}: paired difference from the full band, {n} held-out participants "
               f"(df={n - 1})")
         for tag in SUBSETS:
-            v = per_subject(tag, model)
+            v = per_subject(tag, model, args.train_on)
             diffs = [v[s] - base[s] for s in subjects]
             mean = sum(diffs) / n
             sd = math.sqrt(sum((d - mean) ** 2 for d in diffs) / (n - 1))
@@ -90,7 +101,7 @@ if __name__ == "__main__":
                         "paired_t": round(t, 2), "p_two_tailed": round(p, 4),
                         "folds_worse": worse})
 
-    path = RESULTS / "cycle_channel_ablation_paired.csv"
+    path = RESULTS / f"cycle_channel_ablation_{args.train_on}_paired.csv"
     with path.open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(out[0]))
         w.writeheader()

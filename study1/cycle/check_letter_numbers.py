@@ -55,7 +55,7 @@ COUNTS = (
 # comparing them with anything.
 H = "cycle_combined_{rule}_summary.csv"
 X = "cycle_cross_population_summary.csv"
-A = "cycle_channel_ablation_paired.csv"
+A = "cycle_channel_ablation_scored_only_paired.csv"
 D = "cycle_direction_probe_transfer.csv"
 
 
@@ -117,7 +117,7 @@ def prose_checks(rule: str) -> tuple:
 
 
 KEY_FIELDS = {
-    "cycle_channel_ablation_paired.csv": ("model", "subset"),
+    "cycle_channel_ablation_scored_only_paired.csv": ("model", "subset"),
     "cycle_direction_probe_transfer.csv": ("input",),
     "cycle_combined_summary.csv": ("config", "model", "protocol"),
     "cycle_combined_scored_only_summary.csv": ("config", "model", "protocol"),

@@ -691,6 +691,47 @@ folds**, not eight. The 8-of-8 came later, from O1c's bare-estimator re-run. Wit
 is seven again — so the per-fold choice has been 7, 8, 7 across three runs of the same question, which
 is worth knowing before anyone writes "every fold agreed" again.
 
+### The second rule's ablation silently destroyed the first rule's, which the letter rests on
+
+`run_channel_ablation.py` takes `--train-on` and wrote `results/cycle_channel_ablation_summary.csv`
+— one fixed name for both rules. Line 78 set `C.PREFIX = "cycle_channel_ablation"` as a flat string,
+so the per-subject and confusion files collided too. Running the `measured` rule at 12:42 therefore
+overwrote every `scored_only` output, **including the per-subject files that
+`compare_channel_subsets.py` reads to produce the paired figures in the letter's sensor sentence**
+(+0.2 ± 2.9, −2.9 ± 2.5, p = 0.013). Exit 0, no warning: overwriting a file is what writing a file
+does.
+
+Recoverable only because the `scored_only` files were committed last night. `git show
+HEAD:results/cycle_channel_ablation_summary.csv` still held them, and the two versions are plainly
+different — `all 8` reads 74.6 under `scored_only` and 75.7 under `measured`, consistent with the
+rule-cost sweep.
+
+**The near miss is worse than the bug.** `check_letter_numbers.py` reads the paired file, which is
+derived from the per-subject files. Had I run the checker after the overwrite and before noticing, it
+would have compared the letter's `scored_only` figures against `measured` ones. Several of those
+round to the same one or two decimals, so it could have passed — a green check against the wrong
+rule, which is worse than a red one.
+
+**Fixed by making both rules explicit, not by picking a default.** `PREFIX` is now
+`f"cycle_channel_ablation_{args.train_on}"` and the summary derives from it, so there is no
+unsuffixed file and no rule is implicit. `compare_channel_subsets.py` grew the same `--train-on`
+argument and writes `cycle_channel_ablation_<rule>_paired.csv`; because it reads per-rule inputs, a
+mismatched rule now fails with `FileNotFoundError` instead of silently pairing one rule's subset
+against another's baseline. The checker points at the `scored_only` paired file by name.
+
+Deliberately **not** copying `run_cycle_combined.py`'s convention, which leaves `measured` unsuffixed
+and suffixes `scored_only`. That convention is why this was easy to get wrong: the ablation's default
+is `scored_only` and the combined script's is `measured`, so "the plain file name" means a different
+rule in each, and nobody can keep that straight. A file name should say which rule it holds.
+
+**This is the third silent-success bug in two days, and they rhyme.** The hardcoded model loop ran
+five estimators' worth of configuration and reported on three. The abandoned `measured` run wrote no
+summary and so left no trace. This one wrote a summary over another rule's. In all three the process
+exited 0 and the check I had in place was on the wrong thing — the estimators built, the script ran,
+the file existed. **None of those is a check that the output is the output you asked for.** The
+cheap, general defence is the one applied here: put the parameter that changed in the name of the
+thing produced, so two runs cannot occupy one slot.
+
 ### r12's recommendation is quoted correctly, and r10 may be the wrong citation for the site list
 
 Two things checked against the literature on 26 Dec, one confirming and one not.
