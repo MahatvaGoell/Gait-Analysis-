@@ -775,20 +775,28 @@ and is "the default, and only" size, that margins and column widths must not be 
 font-altering packages must not be used, that tables are `\scriptsize` by default, and that coloured
 hyperlinks can lead to rejection (ours are `hidelinks`, so that one is already fine).
 
-Three consequences:
+Four consequences:
 
-1. **`IEEE_lsens.cls` is not in tectonic's bundle** — I confirmed this by compiling a one-line
+1. **`lsens` is not an IEEEtran option, so do not try it first.** Tectonic's IEEEtran is
+   v1.8b (2015/08/26), and its complete declared option list is: `captionsoff compsoc comsoc
+   conference cspaper draft draftcls draftclsnofoot final journal letterpaper nofonttune onecolumn
+   oneside peerreview peerreviewca romanappendices technote transmag twocolumn twoside`. No `lsens`,
+   and no occurrence of the string anywhere in the file. `\documentclass[lsens]{IEEEtran}` would fail
+   with an unknown-option error, which is a confusing symptom for a correct diagnosis, so: the
+   replacement is a bare `\documentclass{IEEE_lsens}` — the template's notes say "typically, there
+   isn't any need for class options with IEEE Sensors Letters papers".
+2. **`IEEE_lsens.cls` is not in tectonic's bundle** — I confirmed this by compiling a one-line
    document against it, and it is not on CTAN. It ships inside IEEE's template package, which needs an
    IEEE Author Center or Overleaf account to download. **Someone with an account has to fetch it**;
    I cannot, and I will not run a class file pulled from an unofficial mirror.
-2. **The page-fitting work has to be redone in that class and may not be needed.** The body is
+3. **The page-fitting work has to be redone in that class and may not be needed.** The body is
    currently set at 10 pt (IEEEtran `journal`) against the template's 9 pt, so the same text takes
    less room there. The `\scriptsize` bibliography was a 169-character fix for an overflow that the
    correct class may not produce at all. Every length decision made so far — dropping Table III,
    dropping two duplicated rows, the tightened float spacing — should be reconsidered once it compiles
    in `IEEE_lsens`, and the float/caption `\setlength` block in our preamble probably has to go,
    because it is exactly the kind of spacing change the template forbids.
-3. **References sit in a single column.** The authors' page says the 4-page limit "includes a minimum
+4. **References sit in a single column.** The authors' page says the 4-page limit "includes a minimum
    of single column restricted for references". It does not say whether figures, tables and references
    count toward the four pages, and I could not find that stated anywhere, so do not assume either way.
 
