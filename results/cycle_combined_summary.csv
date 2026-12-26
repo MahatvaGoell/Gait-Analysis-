@@ -1,25 +1,41 @@
 config,model,protocol,train_on,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT
+one cycle,LDA,LOSO,measured,48.9,7.6,46.7,8.7,75.2,53.2,67.3,10.4,7.7,81.8
+one cycle,LDA,within-subject,measured,76.7,6.8,78.4,7.0,93.1,96.2,95.3,51.4,36.9,92.0
+one cycle,RF,LOSO,measured,52.7,5.7,50.2,7.0,88.5,73.6,75.5,0.0,0.0,82.6
+one cycle,RF,within-subject,measured,66.4,4.3,67.2,5.9,93.1,98.1,98.2,14.1,6.6,91.4
 one cycle,SVM,LOSO,measured,57.1,8.2,53.1,8.2,89.5,59.6,69.5,20.1,21.0,87.9
 one cycle,SVM,within-subject,measured,80.0,7.4,80.9,7.5,96.4,95.1,93.8,59.0,48.3,93.0
 one cycle,HGB,LOSO,measured,56.8,7.3,53.5,9.9,94.0,69.6,78.5,7.2,1.8,92.4
 one cycle,HGB,within-subject,measured,75.0,5.6,77.4,6.4,97.6,96.7,97.0,40.6,30.3,92.4
 one cycle,HGB_tuned,LOSO,measured,60.0,6.8,55.6,7.4,95.6,59.9,66.1,28.1,21.4,91.8
 one cycle,HGB_tuned,within-subject,measured,75.5,6.4,77.8,6.9,95.0,96.8,96.0,43.8,35.1,91.0
+history,LDA,LOSO,measured,60.7,6.0,60.1,6.5,97.8,74.2,75.2,22.1,13.3,83.4
+history,RF,LOSO,measured,58.9,2.8,58.1,2.8,98.0,84.6,83.0,2.0,0.0,86.7
 history,SVM,LOSO,measured,63.6,10.4,63.7,9.1,91.9,75.1,77.5,39.0,23.6,83.0
 history,HGB,LOSO,measured,66.1,7.3,66.8,9.4,98.6,78.9,81.0,28.9,19.2,93.5
 history,HGB_tuned,LOSO,measured,70.8,6.4,69.8,6.5,98.2,76.9,77.7,46.2,35.8,93.5
++calibration,LDA,LOSO,measured,56.3,5.0,57.1,5.1,66.3,90.6,90.0,11.2,4.1,77.5
++calibration,RF,LOSO,measured,57.2,3.6,56.9,3.4,79.4,92.3,93.9,0.0,0.0,78.3
 +calibration,SVM,LOSO,measured,63.4,8.5,60.7,10.6,89.1,75.0,75.9,30.5,31.4,80.4
 +calibration,HGB,LOSO,measured,63.6,4.0,63.5,4.7,90.1,90.3,93.5,12.0,7.4,89.6
 +calibration,HGB_tuned,LOSO,measured,65.3,5.4,64.0,6.0,89.5,81.7,82.8,29.3,21.4,87.9
++calibration+context,LDA,LOSO,measured,58.2,5.5,58.9,5.2,90.3,83.7,86.5,11.2,1.5,75.7
++calibration+context,RF,LOSO,measured,61.1,3.9,60.8,3.4,93.7,93.2,94.6,1.2,0.7,84.1
 +calibration+context,SVM,LOSO,measured,69.7,9.1,70.7,8.4,84.1,82.8,91.6,40.2,36.9,84.1
 +calibration+context,HGB,LOSO,measured,70.2,4.8,72.1,5.6,96.0,92.6,95.7,20.9,25.5,92.6
 +calibration+context,HGB_tuned,LOSO,measured,74.3,6.8,74.5,5.9,95.0,89.3,89.4,44.2,40.2,90.8
++calibration+history,LDA,LOSO,measured,59.3,5.5,60.2,6.3,90.3,84.7,84.2,12.0,5.9,79.1
++calibration+history,LDA,within-subject,measured,58.9,17.8,61.2,18.1,79.6,81.0,70.7,32.1,21.8,69.3
++calibration+history,RF,LOSO,measured,62.0,3.0,61.8,3.0,95.0,93.4,94.9,2.0,1.1,85.7
++calibration+history,RF,within-subject,measured,68.4,4.1,69.7,5.9,97.8,98.3,98.1,19.7,7.7,92.2
 +calibration+history,SVM,LOSO,measured,71.1,8.6,72.6,7.7,83.9,83.5,93.2,43.8,39.5,84.7
 +calibration+history,SVM,within-subject,measured,81.1,7.2,83.6,6.8,96.0,96.1,96.8,62.7,48.7,92.6
 +calibration+history,HGB,LOSO,measured,71.3,5.1,73.4,5.7,96.0,93.1,95.4,26.1,26.9,92.6
 +calibration+history,HGB,within-subject,measured,77.9,5.3,80.6,6.1,98.0,97.5,97.1,47.0,37.6,93.5
 +calibration+history,HGB_tuned,LOSO,measured,75.7,8.0,75.3,6.6,95.4,89.0,89.3,44.6,46.9,91.4
 +calibration+history,HGB_tuned,within-subject,measured,78.1,6.8,80.8,7.3,97.4,97.4,96.7,49.8,40.2,92.2
++calibration+history+order,LDA,LOSO,measured,62.2,6.0,63.7,6.4,90.1,86.4,87.1,16.1,10.7,84.3
++calibration+history+order,RF,LOSO,measured,63.0,4.8,64.1,4.8,89.3,92.2,94.7,6.4,6.6,88.6
 +calibration+history+order,SVM,LOSO,measured,71.9,8.1,74.9,7.2,83.9,87.0,95.8,45.8,33.9,86.9
 +calibration+history+order,HGB,LOSO,measured,74.3,6.1,77.0,6.4,96.0,92.8,95.6,36.1,35.4,93.0
 +calibration+history+order,HGB_tuned,LOSO,measured,77.5,7.4,79.1,6.7,95.4,92.0,93.9,46.2,47.6,92.2

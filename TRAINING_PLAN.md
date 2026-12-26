@@ -121,14 +121,21 @@ separately; this run puts them in one model.
 Scored on 6,176 windows, which is the same set as the deep track (see "Reconciling the two tracks"
 below), so these rows compare directly with `results/deep_healthy_hgb_summary.csv`.
 
-| Config | SVM | HGB | HGB tuned |
-|---|---|---|---|
-| single window (no calibration, no history) | 57.1 ± 8.2 | 56.8 ± 7.3 | 60.0 ± 6.8 |
-| history only (no calibration) | 63.6 ± 10.4 | 66.1 ± 7.3 | 70.8 ± 6.4 |
-| + calibration only (no history) | 63.4 ± 8.5 | 63.6 ± 4.0 | 65.3 ± 5.4 |
-| + calibration + context (previous 1) | 69.7 ± 9.1 | 70.2 ± 4.8 | 74.3 ± 6.8 |
-| **+ calibration + history (previous 1 and 2)** | 71.1 ± 8.6 | 71.3 ± 5.1 | **75.7 ± 8.0** |
-| + calibration + history + order filter | 71.9 ± 8.1 | 74.3 ± 6.1 | 77.5 ± 7.4 |
+| Config | LDA | RF | SVM | HGB | HGB tuned |
+|---|---|---|---|---|---|
+| single window (no calibration, no history) | 48.9 ± 7.6 | 52.7 ± 5.7 | 57.1 ± 8.2 | 56.8 ± 7.3 | 60.0 ± 6.8 |
+| history only (no calibration) | 60.7 ± 6.0 | 58.9 ± 2.8 | 63.6 ± 10.4 | 66.1 ± 7.3 | 70.8 ± 6.4 |
+| + calibration only (no history) | 56.3 ± 5.0 | 57.2 ± 3.6 | 63.4 ± 8.5 | 63.6 ± 4.0 | 65.3 ± 5.4 |
+| + calibration + context (previous 1) | 58.2 ± 5.5 | 61.1 ± 3.9 | 69.7 ± 9.1 | 70.2 ± 4.8 | 74.3 ± 6.8 |
+| **+ calibration + history (previous 1 and 2)** | 59.3 ± 5.5 | 62.0 ± 3.0 | 71.1 ± 8.6 | 71.3 ± 5.1 | **75.7 ± 8.0** |
+| + calibration + history + order filter | 62.2 ± 6.0 | 63.0 ± 4.8 | 71.9 ± 8.1 | 74.3 ± 6.1 | 77.5 ± 7.4 |
+
+All five classifiers, regenerated 26 Dec after the loop was fixed to read `MODELS`. The three
+original columns are **unchanged to the decimal** from the earlier three-model run, which is the
+regression test for that fix. **LDA and the random forest are not competitive and fail specifically
+on the transitions** — the forest reads 2.0 and 1.1 % transition recall on the headline row here,
+12.0 and 5.9 % for LDA — so the letter reports them in one sentence rather than in its table. The
+same pattern holds under `scored_only`; see the five-model section below.
 
 Within-subject, `+calibration+history` reaches 81.1 ± 7.2 (SVM) and 78.1 ± 6.8 (HGB tuned), against
 80.0 ± 7.4 and 75.5 ± 6.4 on the single window.
