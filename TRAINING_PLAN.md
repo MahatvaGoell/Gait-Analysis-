@@ -628,6 +628,58 @@ approximately, so the new run is the one that matches the text. Anyone comparing
 with the October file should know they are not the same model. `max_features="sqrt"` is stated
 explicitly here and is the library default there, so that part matches.
 
+**They ran, and the answer is worth a sentence in the letter (26 Dec, `scored_only`).** Both are far
+behind, and they fail in a specific way rather than generally. LOSO, the design the letter reports
+(`+calibration+history`):
+
+| model | BA | macro-F1 | S->L | L->S |
+|---|---|---|---|---|
+| LDA | 59.1 +- 5.2 | 60.2 +- 5.3 | 11.6 | 8.1 |
+| RF | 61.9 +- 2.9 | 61.6 +- 2.7 | 2.0 | 0.7 |
+| SVM | 70.8 +- 8.8 | 72.0 +- 7.6 | 43.4 | 39.5 |
+| HGB | 71.3 +- 5.8 | 73.2 +- 6.8 | 23.7 | 28.8 |
+| HGB_tuned | 74.6 +- 7.5 | 74.9 +- 6.6 | 41.0 | 42.8 |
+
+**The random forest barely predicts transitions at all.** Under LOSO its recall is exactly 0.0 on
+both transition classes in two of the six designs (`one cycle` and `+calibration`), and on one of the
+two in a third (`history`, L->S 0.0); the remaining three give 0.4/0.4, 2.0/0.7 and -- best anywhere,
+with the order filter on top -- 4.0/5.9. Against the boosted model's 41.0 and 42.8 that is a
+different kind of failure, not a worse score.
+
+This is with `class_weight="balanced"` set, and in sklearn those weights do enter the split criterion
+rather than only the final vote, so the obvious explanation is already ruled out. **Why it fails is
+not established** -- I have not run the diagnostic -- but the plausible reading is sample size rather
+than weighting: 249 and 271 examples spread over eight participants, with `max_features="sqrt"` = 19
+of 389 features considered per split, so most splits never see the few shape features that separate a
+transition, and a tree that does not represent the class contributes nothing to recover on averaging.
+If anyone wants this nailed down, the test is a forest with `max_features=None` on the same folds; it
+is cheap and it would settle it. LDA is better but not by much, 11.6 and 8.1.
+
+So the gap between the boosted model and the two baselines is not a few points of balanced accuracy
+spread evenly -- it is almost entirely the two classes the paper is about. That makes the comparison
+worth reporting rather than hiding: it says the transition result needs a model that fits residuals
+on the hard examples, which is an argument for the method rather than an embarrassment about it.
+
+One oddity to note before anyone quotes the LDA row: **LDA is the one model that gets worse with the
+389-feature design.** Within-subject, `one cycle` (129 features) gives 76.1 +- 6.6 but
+`+calibration+history` gives 58.4 +- 17.7, with the SD tripling. Each within-subject fold trains on
+roughly four fifths of one participant's windows, a few hundred rows against 389 features, so the
+pooled covariance is badly conditioned however much Ledoit-Wolf shrinks it. The LOSO rows do not show
+this because they train on seven participants at once. Do not report the within-subject LDA figure
+without that caveat; better, do not report it at all.
+
+**The `measured` re-run was abandoned, and why (26 Dec, 12:40).** The second rule's five-model sweep
+ran 5 h 23 m and completed 14 of 40 rows, because `history HGB LOSO` alone took **18,149 s** against
+129 s for the identical row under `scored_only` -- a factor of 140 for 11 % more training rows. Not
+memory (RSS 160 MB, 55 % free) and not thermal (no warning recorded), but the machine's load average
+was 62 on eight cores with WhatsApp at 68 %, Siri at 66 % and Spotlight mid-index. Contention
+explains the general 1.5-2.5x slowdown visible in every row; it does not obviously explain 140x on
+one, and that remains unexplained. The run was stopped before it wrote a summary, so
+`cycle_combined_summary.csv` is still the committed three-model file and nothing is corrupt. The
+ablation was moved ahead of it in the queue because that one has letter content and this one does
+not: **the letter reports `scored_only`, and that run finished.** The `measured` five-model table is
+for this document only.
+
 While reading that script: its docstring records that **O3's original finding was seven of eight
 folds**, not eight. The 8-of-8 came later, from O1c's bare-estimator re-run. With the scaler matched it
 is seven again — so the per-fold choice has been 7, 8, 7 across three runs of the same question, which
