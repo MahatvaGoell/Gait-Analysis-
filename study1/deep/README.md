@@ -183,6 +183,11 @@ Standard HGB and standard CatBoost are controls. Run
 `python -m study1.deep.summarize_healthy_nested_seeds` after all three
 jobs complete. The summary averages across seeds per participant and
 stores the variation across participants and across seeds separately.
+At seed 0, the fully nested accuracy policy reached 81.76% balanced
+accuracy and made 1,123 false transition calls. The alarm-guarded policy
+reached 78.69% balanced accuracy and 77.02% macro F1, with 396 false calls
+versus 416 for standard CatBoost. Two participants had more false calls
+under the guard even though the overall count fell.
 
 ### Amputee label handoff and preflight
 

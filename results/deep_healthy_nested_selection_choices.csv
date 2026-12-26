@@ -1,0 +1,17 @@
+outer_test_subject,selection_policy,inner_validation_subjects,classifier,prior_strength,short_to_long_multiplier,long_to_short_multiplier,inner_balanced_accuracy_pct,inner_macro_f1_pct,inner_false_transition_calls,inner_false_calls_on_nontransition_windows,standard_catboost_false_transition_budget,standard_catboost_nontransition_budget
+Sub01_H,nested_accuracy,Sub02_H Sub03_H Sub04_H Sub05_H Sub06_H Sub07_H Sub08_H,catboost_deep,0.25,5.0,3.5,81.0698,73.5597,812,809,344,344
+Sub01_H,nested_alarm_guarded,Sub02_H Sub03_H Sub04_H Sub05_H Sub06_H Sub07_H Sub08_H,catboost_deep_vote_0.75,0.25,2.25,2.25,78.0738,76.9306,335,335,344,344
+Sub02_H,nested_accuracy,Sub01_H Sub03_H Sub04_H Sub05_H Sub06_H Sub07_H Sub08_H,catboost_vote_0.5,0.0,5.0,3.5,82.8848,72.0092,1080,1074,323,323
+Sub02_H,nested_alarm_guarded,Sub01_H Sub03_H Sub04_H Sub05_H Sub06_H Sub07_H Sub08_H,catboost_deep,0.25,2.25,1.5,78.4662,77.1919,312,312,323,323
+Sub03_H,nested_accuracy,Sub01_H Sub02_H Sub04_H Sub05_H Sub06_H Sub07_H Sub08_H,catboost_deep_vote_0.75,0.25,5.0,5.0,82.4479,74.0079,815,814,308,308
+Sub03_H,nested_alarm_guarded,Sub01_H Sub02_H Sub04_H Sub05_H Sub06_H Sub07_H Sub08_H,catboost,0.5,2.25,2.25,78.744,77.3557,301,301,308,308
+Sub04_H,nested_accuracy,Sub01_H Sub02_H Sub03_H Sub05_H Sub06_H Sub07_H Sub08_H,catboost_deep_vote_0.5,0.0,5.0,3.5,82.788,73.1926,1012,1007,329,329
+Sub04_H,nested_alarm_guarded,Sub01_H Sub02_H Sub03_H Sub05_H Sub06_H Sub07_H Sub08_H,catboost,0.0,1.0,1.0,78.5324,76.3723,329,329,329,329
+Sub05_H,nested_accuracy,Sub01_H Sub02_H Sub03_H Sub04_H Sub06_H Sub07_H Sub08_H,catboost_deep,0.0,5.0,3.5,80.9822,70.5191,1194,1188,341,341
+Sub05_H,nested_alarm_guarded,Sub01_H Sub02_H Sub03_H Sub04_H Sub06_H Sub07_H Sub08_H,catboost,0.25,1.5,1.5,77.2501,76.1974,322,322,341,341
+Sub06_H,nested_accuracy,Sub01_H Sub02_H Sub03_H Sub04_H Sub05_H Sub07_H Sub08_H,catboost,0.25,5.0,3.5,83.1432,74.3473,873,872,340,339
+Sub06_H,nested_alarm_guarded,Sub01_H Sub02_H Sub03_H Sub04_H Sub05_H Sub07_H Sub08_H,catboost_deep_vote_0.75,0.5,5.0,2.25,79.9087,78.3058,334,334,340,339
+Sub07_H,nested_accuracy,Sub01_H Sub02_H Sub03_H Sub04_H Sub05_H Sub06_H Sub08_H,catboost_vote_0.75,0.25,5.0,5.0,80.6833,71.7626,1024,1022,342,342
+Sub07_H,nested_alarm_guarded,Sub01_H Sub02_H Sub03_H Sub04_H Sub05_H Sub06_H Sub08_H,catboost,0.0,1.0,1.0,76.6188,74.7292,342,342,342,342
+Sub08_H,nested_accuracy,Sub01_H Sub02_H Sub03_H Sub04_H Sub05_H Sub06_H Sub07_H,catboost_deep,0.25,5.0,3.5,80.1797,72.7488,832,829,325,325
+Sub08_H,nested_alarm_guarded,Sub01_H Sub02_H Sub03_H Sub04_H Sub05_H Sub06_H Sub07_H,catboost,0.25,1.5,1.5,75.5702,74.7149,313,313,325,325
