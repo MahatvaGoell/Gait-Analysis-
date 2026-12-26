@@ -562,8 +562,14 @@ array column 0 is S1, and nothing in `datasets/healthy_graphs.pkl` records the m
 carry a bare (n, 8) array. Three scripts assume it independently (`run_extra.py` since October,
 Mahatva's real-time ablation, and tonight's `run_channel_ablation.py`), which makes it consistent,
 not confirmed. **The claim "four channels suffice" does not depend on it; the claim "which four"
-does.** That raises question 7 below from a documentation detail to something a letter sentence
+does.** That raises question 8 below from a documentation detail to something a letter sentence
 rests on.
+
+**Narrowed to one link (26 Dec).** Two of the three steps in that chain are verified in code after
+all: `parse_csv` reads the eight channels by *name*, not by position, and every segmented export
+carries those names in its header. What is unverified is only whether the acquisition put the rectus
+femoris on channel 1. See question 8, which now states the single question to ask and the `STEPS`
+name collision that will mislead anyone who tries to answer it from `build_dataset.py`.
 
 **It is now in the letter** (26 Dec), in Results and in the contributions paragraph, which is the
 scope answer we did not have. What it cost, so the trade can be reversed if sir disagrees:
@@ -1096,9 +1102,32 @@ participant**, and the data answered the rest (see O5c).
    the section above. Deleting it costs nothing, so this only blocks submission if the answer is yes.
 6. Which recordings hold normal-step walking? Until they are found, the normal-step class is missing.
 7. GI and GT definitions: from standing to the first contact, or including the first step(s)?
-8. **Does array column 1--8 equal sensor S1--S8 (needed), and are the band and insole on both
-   sides?** This was a documentation detail until tonight. It is now load-bearing: the letter names
-   S3--S6 and S1 S2 S8 in its channel-ablation sentence, and nothing in the built dataset records the
-   mapping — the limb graphs carry a bare eight-column array. Three scripts assume column 0 is S1
-   independently, which makes them consistent with each other and with nothing else. If the mapping
-   is different, "four channels suffice" survives unchanged and "which four" does not.
+8. **Did the acquisition write the rectus femoris FSR to `FMG_channel_1`?** This is the narrowed
+   form of what was asked as "does array column 1--8 equal sensor S1--S8", and the narrowing matters
+   because two of the three links in that chain turn out to be verified in code, not assumed:
+
+   - **Array column to CSV column: verified.** `parse_csv` in `refine_sub08_h_valleys.py:111` reads
+     `FMG_channel_1` … `FMG_channel_8` **by name** through `csv.DictReader`, in that order. So array
+     column *i* is `FMG_channel_{i+1}` by construction. Column order in the file is irrelevant; a
+     reordered export would still land correctly.
+   - **CSV column to packet: verified by header.** Every `*_segmented.csv` carries the eight named
+     columns explicitly (checked on `sub03_h/Amit_21/trial_19_r`).
+   - **Packet to sensor site: not verified, and not verifiable here.** There is no firmware in this
+     repository — no `.ino`, no acquisition script, no raw pre-segmentation export. The S1--S8
+     anatomical names exist only in prose (`paper/content.py:51` and the letter's Methods), sourced
+     to `\cite{r10}`, and are never bound to a channel number in any code or data file.
+
+   So the question for whoever built the band is one question, not three, and it is answerable
+   without any of our code: **in the Arduino sketch, which FSR's analogue pin was written first in
+   each Bluetooth packet — the one on the rectus femoris?** If the answer is yes, the letter's
+   `S3--S6` and `S1 S2 S8` are correct as written. If the order differs, **"four channels suffice"
+   survives unchanged and "which four" does not**, and the ablation sentence needs its site names
+   permuted — the numbers themselves do not change, because the subsets were chosen by column index.
+
+   Also still open, and unrelated: are the band and insole on both sides?
+
+   **One trap for anyone reading `common/build_dataset.py` to check this.** That file defines
+   `STEPS = ["S1", "S2", "S3", "S4", "S5", "T", "L1", ...]`, where `S1`--`S5` are the five **short
+   steps** of the protocol and have nothing to do with sensors `S1`--`S5`. The collision is in the
+   one file a person would open to answer a sensor-numbering question, and it is the kind of thing
+   that produces a confident wrong answer. Do not read `STEPS` as a channel map.
