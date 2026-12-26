@@ -371,7 +371,42 @@ more than the others because the letter's own hardware description leans on them
 **Something a reviewer may raise, found while doing this.** `r12` --- which we cite in passing for
 locomotion-mode classification --- reports that the optimal FMG placement for transfemoral amputees is
 proximal on the thigh with **a minimum of three channels on the anterior part**. We use eight around
-the full circumference. The letter never says why. From the same group, in a journal of the same
+the full circumference. The letter never says why.
+
+**Half of the answer was already in the repository and nobody had read it.** Mahatva's
+`results/realtime_m2_lda_summary.csv` is a nine-way channel ablation on the real-time track, and one
+of its subsets is `anterior_only` = **S1 S2 S8** --- exactly the three channels `r12` names, chosen
+independently. At his best window (400 ms, LOSO):
+
+| channels | BA | macro-F1 | GI detected | GT detected |
+|---|---|---|---|---|
+| `full_band` S1--S8 | 32.24 | 29.73 | 51.6 % | 37.5 % |
+| `without_anterior` S3--S7 | 32.10 | 27.48 | 15.0 % | 9.3 % |
+| `anterior_only` S1 S2 S8 | 27.91 | 24.02 | 20.6 % | **0.0 %** |
+| `posterior_only` S5 S6 | 31.33 | 26.33 | 6.2 % | 0.0 % |
+
+Two things fall out, and they point opposite ways:
+
+1. **Three anterior channels are not enough for this task.** Balanced accuracy drops 4.3 points and
+   **gait termination is never detected at all** --- 0.0 % at 400 ms, 0.0 % at 300, 200 and 100 ms
+   too. The same holds within participant (36.53 against 43.74). So the eight channels are not
+   decoration, and `r12`'s three-channel recommendation does not carry to six-class activity
+   classification with termination in it.
+2. **But the anterior channels are not what carries the balanced accuracy either.** Dropping them
+   entirely costs 0.14 points of BA while taking GI detection from 51.6 % to 15.0 %. The anterior
+   channels carry the *event timing*; the posterior ones carry the *class separation*. That is a
+   cleaner statement about where to put sensors on a thigh than either paper makes, and it is the
+   kind of claim the journal's scope rule is asking for.
+
+Caveats before any of this goes in the letter: it is LDA on 300--400 ms causal windows, not the
+per-cycle HGB the letter reports, and the absolute numbers are low because six-class labelling from a
+third of a second is hard. The per-cycle ablation (`run_channel_ablation.py`, running now) uses the
+same `S1 S2 S8` subset deliberately, so the two tracks will be directly comparable --- and if the
+per-cycle result agrees, the claim rests on two independent pipelines rather than one.
+
+**This also means the real-time track has an ablation the letter never mentions**, while the letter's
+contributions paragraph promised three models and nothing about the sensor. It is the readiest answer
+to the scope problem we have. From the same group, in a journal of the same
 family, it is the obvious question to be asked, and we have the data to answer it: a channel-subset
 ablation on the current cohort would say what our eight buy over three anterior ones. Worth doing if
 there is time, and worth a sentence either way.
