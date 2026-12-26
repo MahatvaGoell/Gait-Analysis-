@@ -1,0 +1,3 @@
+population,source,walks,walks_with_both_limbs,walks_both_limbs_clear,walks_limbs_agree,percent_agree
+healthy,healthy_graphs.pkl,331,296,271,266,98.2
+amputee,amputee_review_template.csv,42,42,12,1,8.3

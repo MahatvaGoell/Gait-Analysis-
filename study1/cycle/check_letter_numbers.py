@@ -57,6 +57,7 @@ H = "cycle_combined_{rule}_summary.csv"
 X = "cycle_cross_population_summary.csv"
 A = "cycle_channel_ablation_scored_only_paired.csv"
 D = "cycle_direction_probe_transfer.csv"
+L = "cycle_limb_agreement.csv"
 
 
 def _rule_file(rule: str) -> str:
@@ -113,12 +114,20 @@ def prose_checks(rule: str) -> tuple:
          [(A, ("HGB_tuned", "anterior_3_S1_S2_S8"), "-mean_difference"),
           (A, ("HGB_tuned", "anterior_3_S1_S2_S8"), "sd_difference"),
           (A, ("HGB_tuned", "anterior_3_S1_S2_S8"), "p_two_tailed:3")]),
+        # The second limb as an independent check on the direction rule. Both figures lived only in
+        # a docstring until 26 Dec; check_limb_agreement.py now writes them. The denominators are
+        # walks where BOTH limbs gave clear evidence, which is why they are 271 and 12 rather than
+        # the 296 and 42 walks that have two limbs at all.
+        (r"the limbs agree in (\d+) of (\d+) healthy walks but in (\d+) of (\d+) amputee walks",
+         [(L, ("healthy",), "walks_limbs_agree:0"), (L, ("healthy",), "walks_both_limbs_clear:0"),
+          (L, ("amputee",), "walks_limbs_agree:0"), (L, ("amputee",), "walks_both_limbs_clear:0")]),
     )
 
 
 KEY_FIELDS = {
     "cycle_channel_ablation_scored_only_paired.csv": ("model", "subset"),
     "cycle_direction_probe_transfer.csv": ("input",),
+    "cycle_limb_agreement.csv": ("population",),
     "cycle_combined_summary.csv": ("config", "model", "protocol"),
     "cycle_combined_scored_only_summary.csv": ("config", "model", "protocol"),
     "cycle_cross_population_summary.csv": ("hypothesis", "model", "condition", "subject", "side"),
