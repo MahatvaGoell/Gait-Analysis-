@@ -54,6 +54,20 @@ from training participants and includes 24 unmeasured calibration windows in
 the calibration statistics. The deep reference fits on non-calibration walks
 and computes those statistics from measured windows only.
 
+The cycle track's calibration fix is in `d45a0f6b`. Rechecking the design
+matrix confirms that 2,088 of 7,080 rows changed across five bands. All
+bands had at least 12 measured calibration windows after the fix, so none
+needed the cycle runner's fallback. The previously quoted cycle numbers
+predating that fix are superseded by the `scored_only` results. The version
+comparison above is an observed change for one pipeline, not a constant
+correction to apply to other implementations. To hold the environment fixed
+and repeat the check with the corrected cycle layout, add `--cycle-layout`.
+The corrected cycle layout reproduced 73.96% on 1.6.1 and 74.50% on 1.9.1,
+the opposite direction from the deep layout. The paired bootstrap intervals
+for the version effects both include zero. Both feature layouts use the same
+windows. After aligning the columns, 10 rows differ by more than 1e-7 in the
+standing-duration history features for early GI and its following cycle.
+
 To compare the earlier HGB setting with the baseline learning rate and depth
 under this stricter policy, run
 `python -m study1.deep.run_healthy_hgb_strict_nested` in the scikit-learn 1.6.1
@@ -153,6 +167,23 @@ for each participant. The guarded vote scored 81.03% and reduced calls from
 settings cut calls below standard CatBoost's 416 at roughly 77.5% balanced
 accuracy. Neither guard improved balanced accuracy over the prior tuned model.
 
+### Full inner model selection
+
+The earlier alternative-model run chose the transition decision inside
+each outer fold using two inner validation participants. The reported
+81.15% vote was highlighted after comparing the separate outer results.
+To evaluate a single selection procedure, run
+`python -m study1.deep.run_healthy_nested_selection --seed 0`,
+then repeat with seeds 11 and 29. It uses all seven inner participants
+in LOSO, selecting the model family, CatBoost setup, voting weight,
+causal prior and transition weights before any predictions for the outer
+participant are evaluated. It reports both a balanced-accuracy policy
+and a policy capped at standard CatBoost's inner false-call counts.
+Standard HGB and standard CatBoost are controls. Run
+`python -m study1.deep.summarize_healthy_nested_seeds` after all three
+jobs complete. The summary averages across seeds per participant and
+stores the variation across participants and across seeds separately.
+
 ### Amputee label handoff and preflight
 
 1. Run `python -m common.amputee_labels` to generate Ojaswi's segmentation
@@ -216,6 +247,20 @@ personalized estimators refitted on all eligible walks are saved under
 `datasets/` for later experiments. Held-out metrics come from the fold
 models. The recorded segmentation supplies phase boundaries, so these are
 per-cycle case studies on these two participants.
+
+Run `python -m study1.deep.run_amputee_four_class_transfer` to compare
+direct healthy transfer with unlabelled target calibration. Four physical
+walks are chosen from each fold's training walks for calibration; the two
+transfer methods score the same held-out walks. A paired whole-walk
+bootstrap describes the change within each participant and recording side.
+These four-class figures answer a different question from the provisional
+six-class transfer results in the letter. Calibration raised balanced
+accuracy by 17.13 points on the right recording side of Sub01_A, with a
+paired walk interval of 8.79 to 25.67 points. The other three side intervals
+include zero. Run
+`python -m study1.deep.tune_amputee_four_class` to compare personalized HGB
+with CatBoost and inner-selected transition weights using only training
+walks for selection. Both scripts write their own result CSVs.
 
 ### Completed CNN input comparison
 
