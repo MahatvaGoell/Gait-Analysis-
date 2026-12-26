@@ -691,6 +691,48 @@ folds**, not eight. The 8-of-8 came later, from O1c's bare-estimator re-run. Wit
 is seven again — so the per-fold choice has been 7, 8, 7 across three runs of the same question, which
 is worth knowing before anyone writes "every fold agreed" again.
 
+### r12's recommendation is quoted correctly, and r10 may be the wrong citation for the site list
+
+Two things checked against the literature on 26 Dec, one confirming and one not.
+
+**Confirmed: r12 does recommend three anterior channels.** Its abstract states that the optimal
+location is proximal to the thigh or stump "with a minimum of three FMG channels on the anterior part
+of the thigh for superior classification accuracy". So the letter's phrase "the three anterior
+channels recommended for transfemoral amputees \cite{r12}" is a fair reading of what r12 claims, and
+the ablation really does contradict it on our cohort rather than contradicting a straw man. This was
+worth checking before publishing a sentence that says a cited paper's recommendation does not hold.
+
+**Not confirmed, and possibly miscited: the S1--S8 site list.** Methods attributes the eight
+anatomical sites to \cite{r10} (Godiyal 2018, THMS), and `paper/content.py:51` does the same with the
+same number, so the conference paper and the letter agree and both point at Godiyal 2018. What r10's
+abstract supports is "eight calibrated force sensors wrapped around the thigh", each "aligned
+corresponding to prominent thigh muscle" -- the count, the site and the principle, but **not an
+enumeration of which muscle is which sensor**. A search result quoted a line from **r14** (Khatavkar,
+Tiwari, Bajpai and Joshi 2022, already in our bibliography) that reads "Their placement was as in
+[10]: S1-rectus...", i.e. r14 appears to be the paper that actually spells out the S1--S8 labelling
+and attributes the placement itself to Godiyal.
+
+If that is right, the precise citation for the labelled list is `\cite{r10,r14}` rather than
+`\cite{r10}` alone, since r10 gives the placement and r14 gives the numbering. **I have not changed
+it, because I could not read either paper.** ResearchGate returns 403 (a permanent refusal) and IEEE
+Xplore returns HTTP 202 with an empty body, the same wall r10 hit earlier. A snippet in a search
+result is not a verified quotation and is not grounds for editing a bibliography.
+
+**The useful consequence is a better route to question 8.** If r14 is where the S1--S8 numbering
+comes from, then **Ashutosh Tiwari is an author of r14 and a co-author of our conference paper.** The
+channel-mapping question does not have to go to sir as a general query about the band -- it can go to
+Tiwari as a specific one: does our acquisition follow the S1--S8 numbering of the ICONAT paper, and
+in that numbering is channel 1 the rectus femoris? That is one question to a person who demonstrably
+knows the answer, and it closes the one link question 8 says is open.
+
+Two smaller notes from the same search. r10's own method was **LDA**, reporting 99.5 % and 96.1 %
+subject-dependent accuracy on five locomotion modes; our LDA reaches 59.1 % under LOSO on six
+activities, which is not a contradiction (different task, different protocol, subject-dependent
+against subject-independent) but is worth having straight before a reviewer who knows r10 asks why
+the same classifier does so much worse here. And r14's title is "Gait step length classification
+using force myography" -- the same problem as ours, by an overlapping author list, which is the
+nearest prior work to this letter and is cited but never discussed.
+
 ### The letter has no figures, and one more thing to decide with the class question
 
 `\includegraphics` appears nowhere in the draft. For a sensor letter that is unusual, and it matters
