@@ -1,0 +1,8 @@
+statistic,value
+mirror_mean_r,0.812
+identity_mean_r,0.748
+mirror_minus_identity,0.064
+subjects_mirror_higher,6
+subjects,8
+permutation_p,0.031
+channels_on_mirror,5

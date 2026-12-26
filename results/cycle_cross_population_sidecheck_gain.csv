@@ -1,0 +1,9 @@
+reference,subject,side,rows_averaged,calibration_gain
+healthy scaling (pooled),Sub01_A,L,4,-8.0
+healthy scaling (pooled),Sub01_A,R,4,13.8
+healthy scaling (pooled),Sub02_A,L,4,-10.2
+healthy scaling (pooled),Sub02_A,R,4,5.4
+healthy scaling (per side),Sub01_A,L,4,-15.5
+healthy scaling (per side),Sub01_A,R,4,13.9
+healthy scaling (per side),Sub02_A,L,4,3.1
+healthy scaling (per side),Sub02_A,R,4,3.9

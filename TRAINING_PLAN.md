@@ -1498,3 +1498,88 @@ in this repository -- `limb_role` is empty in all 84 rows of the review template
 predate the amputee cohort -- so the paper says they were not recorded instead of carrying a `\TBD`
 into a submission. The walking-direction caveat stands unchanged: labels are provisional, and the paper
 says it.
+
+## 26 Dec, evening -- the two bands are not mounted the same way round
+
+Checking the limb-role work raised a question nobody had asked: are the left and right bands mounted
+in the same rotational orientation? Every model in both tracks pools the two limbs and treats channel
+i as one feature on both, which is only correct if they are. Nothing in the protocol sheet, the
+placement figure or the review template says so, and the figure draws one band on one thigh.
+
+A band is a ring of eight, so a remounting is a rotation of the ring, and wearing the same band the
+same physical way on the other thigh is a *reflection*, because the limb is mirrored: index order
+runs anterior to medial on one leg and anterior to lateral on the other. Within a subject the thighs
+are near mirror images walking the same cycle, so the mean per-channel cycle waveform should match
+channel for channel if the mounting agrees. `study1/cycle/run_band_orientation.py` scores all sixteen
+symmetries of the ring.
+
+    map       mean r     sd  wins
+    ref0       0.812  0.059  5/8   <- the anatomical mirror
+    ref1       0.750  0.082  2/8
+    rot0       0.748  0.060  1/8   <- the identity, what every model assumes
+
+Mirror minus identity +0.064 +- 0.053, higher in 6 of 8 subjects, exact sign-flip permutation
+p = 0.031. Five of the eight channels individually pick their mirror partner where chance gives one.
+**The two bands are mirrored.**
+
+### This answers the Tiwari question without asking Tiwari
+
+The one unverified link in the S1--S8 map was the Bluetooth packet order: which FSR the Arduino
+sketch wrote first. The reflection the data picks is `ref0`, whose only two fixed points are S1 and
+S5 -- and S1 (rectus femoris) and S5 (semitendinosus) are the only two sensors on the thigh's own
+midline, the only two a mirror *can* fix. A wrong numbering would not put the mirror axis there. The
+map is corroborated from the data, and the question comes off the list.
+
+### It changes nothing for the classifier, which is itself the useful part
+
+    design                 channels              LOSO BA
+    one cycle              as recorded          59.0 +- 6.7
+    one cycle              right band mirrored  59.5 +- 5.9     +0.46, p = 0.81, better in 4/8
+    +calibration+history   as recorded          74.6 +- 7.5
+    +calibration+history   right band mirrored  74.4 +- 8.2     -0.19, p = 1.00, better in 4/8
+
+Pooling the two bands is safe in practice even though the channels do not correspond: the features
+are per-channel statistics and a tree ensemble can split on the side-specific pattern directly. The
+`as recorded` rows reproduce 59.0 and 74.6 exactly, which is the check that the reimplementation in
+this script is the same pipeline as `run_cycle_combined.py` and not a near-miss.
+
+The ablation is untouched for a sharper reason. Its significant subset, anterior-3 (S1 S2 S8), maps
+to *itself* under the reflection, as do S1-alone and spread-4. The only two subsets that do not,
+anterior-4 and posterior-4, are exactly the two with no significant effect.
+
+## The same evening: the confound test, and the half of yesterday's result that did not survive
+
+`run_cross_population.py` builds its `healthy scaling` reference by pooling every healthy calibration
+window of **both** bands. With the bands mirrored, that reference averages two different muscles per
+channel and is mis-specified for either side, while `own calibration`, being per band, is not. So the
+obvious reviewer question is whether yesterday's L/R asymmetry measures the prosthesis or the blend.
+`study1/cycle/run_cross_population_sidecheck.py` adds a third condition whose reference comes from the
+matching recording side only. A deployed device knows which thigh its band is on, so this is in fact
+the fairer baseline, and the pooled one flatters `own calibration`.
+
+The prediction, written into the script before the run: the asymmetry survives, because a mirror blend
+is symmetric and should damage both sides rather than help one and hurt the other.
+
+    reference                      subject         L       R
+    healthy scaling (pooled)       Sub01_A      -8.0   +13.8
+    healthy scaling (pooled)       Sub02_A     -10.2    +5.4
+    healthy scaling (per side)     Sub01_A     -15.5   +13.9
+    healthy scaling (per side)     Sub02_A      +3.1    +3.9
+
+The prediction was half right, and the half it got wrong is the one that matters. The gains on the two
+prosthetic limbs are unchanged, +13.9 and +3.9. A1's intact limb costs *more*, -15.5. But A2's intact
+limb turns from -10.2 to **+3.1**: under a correctly specified reference, calibration helps both of
+A2's limbs slightly and that participant shows no asymmetry at all.
+
+So the monotone dose-response across all four limbs, which the previous entry reported and the paper
+asserted, **does not survive**. Ordered by how much CoP evidence the limb retains, the per-side gains
+run +13.9, +3.9, -15.5, +3.1 -- the last point breaks it. What survives is narrower and still worth
+reporting: re-centring is worth a lot on a prosthetic limb, more the more affected it is, under either
+baseline and under both direction hypotheses; and it does not help an intact limb the way it helps a
+prosthetic one. The claim that it actively *costs* accuracy on an intact limb now rests on A1 alone.
+
+The paper has been corrected accordingly: "monotonically in the CoP measure" is gone from the results,
+the abstract no longer asserts a sign for the intact limb, and the discussion and conclusion no longer
+recommend withholding calibration from the intact side on the strength of two participants. This is
+the second time in two days that the pooled view and the per-case view of this result disagreed, and
+both times the per-case view was the honest one.
