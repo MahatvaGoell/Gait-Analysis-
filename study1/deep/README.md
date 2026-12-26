@@ -187,7 +187,14 @@ At seed 0, the fully nested accuracy policy reached 81.76% balanced
 accuracy and made 1,123 false transition calls. The alarm-guarded policy
 reached 78.69% balanced accuracy and 77.02% macro F1, with 396 false calls
 versus 416 for standard CatBoost. Two participants had more false calls
-under the guard even though the overall count fell.
+under the guard even though the overall count fell. Across seeds 0, 11 and
+29, the accuracy policy averaged 81.56% balanced accuracy and 1,136 false
+calls per run. The guard averaged 78.59% balanced accuracy, 76.87% macro F1
+and 394.7 false calls, compared with standard CatBoost's 78.25%, 75.83%
+and 415.7. The paired gain in balanced accuracy for the guard was 0.34
+points (participant bootstrap interval: -0.53 to 1.38), and false calls
+increased in 8 of 24 participant-and-seed comparisons. These are repeats
+on the same eight participants.
 
 ### Amputee label handoff and preflight
 
