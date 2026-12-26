@@ -11,9 +11,10 @@ It also checks the integer counts in the Methods prose - the scored-example tota
 breakdowns - against the row sums of the confusion matrices, since those are the figures most likely
 to drift silently when a run is repeated.
 
-It does not check the rest of the prose. That carries numbers the tables do not (per-class recalls,
-the nested figure, the cross-population and direction results); those are verified in
-TRAINING_PLAN.md against the files named there.
+It also checks the prose figures the tables do not carry: the per-class recalls, the nested-tuning
+figure the abstract quotes, the limb agreement, and the cross-population and direction results. What
+it still does not check is any number the letter states as arithmetic over two files rather than as a
+figure in one (the 958 of the amputee count chain), and the reference claims.
 """
 from __future__ import annotations
 
@@ -58,6 +59,11 @@ X = "cycle_cross_population_summary.csv"
 A = "cycle_channel_ablation_scored_only_paired.csv"
 D = "cycle_direction_probe_transfer.csv"
 L = "cycle_limb_agreement.csv"
+# The nested-tuning comparison. Until 26 Dec the letter quoted the frozen-setting figure as its
+# headline and this file went unchecked, which let the abstract carry a number whose two
+# hyper-parameters had been chosen over all eight participants -- the one thing AGENTS.md says
+# must never happen. The quoted figure now comes from the nested row, so it is checked.
+T = "cycle_combined_tuning_{rule}_summary.csv"
 
 
 def _rule_file(rule: str) -> str:
@@ -66,6 +72,7 @@ def _rule_file(rule: str) -> str:
 
 def prose_checks(rule: str) -> tuple:
     h = _rule_file(rule)
+    t = T.format(rule=rule)
     one = ("one cycle", "HGB_tuned", "LOSO")
     cal = ("+calibration", "HGB_tuned", "LOSO")
     his = ("+calibration+history", "HGB_tuned", "LOSO")
@@ -118,6 +125,20 @@ def prose_checks(rule: str) -> tuple:
         # a docstring until 26 Dec; check_limb_agreement.py now writes them. The denominators are
         # walks where BOTH limbs gave clear evidence, which is why they are 271 and 12 rather than
         # the 296 and 42 walks that have two limbs at all.
+        # The figure the abstract quotes, and the library default the gain is measured from. Both
+        # live in the nested-tuning summary, not in the ladder: the ladder shares one frozen setting.
+        (r"training participants only, gives the ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%",
+         [(t, ("nested tuned",), "balanced_accuracy_mean"),
+          (t, ("nested tuned",), "balanced_accuracy_sd")]),
+        (r"Against the library defaults \(([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%\)",
+         [(t, ("sklearn default",), "balanced_accuracy_mean"),
+          (t, ("sklearn default",), "balanced_accuracy_sd")]),
+        (r"balanced accuracy of ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% for an unseen healthy",
+         [(t, ("nested tuned",), "balanced_accuracy_mean"),
+          (t, ("nested tuned",), "balanced_accuracy_sd")]),
+        (r"to ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%, with gait initiation",
+         [(t, ("nested tuned",), "balanced_accuracy_mean"),
+          (t, ("nested tuned",), "balanced_accuracy_sd")]),
         (r"the limbs agree in (\d+) of (\d+) healthy walks but in (\d+) of (\d+) amputee walks",
          [(L, ("healthy",), "walks_limbs_agree:0"), (L, ("healthy",), "walks_both_limbs_clear:0"),
           (L, ("amputee",), "walks_limbs_agree:0"), (L, ("amputee",), "walks_both_limbs_clear:0")]),
@@ -130,6 +151,8 @@ KEY_FIELDS = {
     "cycle_limb_agreement.csv": ("population",),
     "cycle_combined_summary.csv": ("config", "model", "protocol"),
     "cycle_combined_scored_only_summary.csv": ("config", "model", "protocol"),
+    "cycle_combined_tuning_summary.csv": ("settings",),
+    "cycle_combined_tuning_scored_only_summary.csv": ("settings",),
     "cycle_cross_population_summary.csv": ("hypothesis", "model", "condition", "subject", "side"),
 }
 

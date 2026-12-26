@@ -1286,3 +1286,84 @@ participant**, and the data answered the rest (see O5c).
    steps** of the protocol and have nothing to do with sensors `S1`--`S5`. The collision is in the
    one file a person would open to answer a sensor-numbering question, and it is the kind of thing
    that produces a confident wrong answer. Do not read `STEPS` as a channel map.
+
+## Mahatva was right about 74.2, and the reason is in my own docstring (26 Dec)
+
+He wrote: "For the letter, I'd use 74.2% when citing your corrected broader nested HGB run." I went
+looking for where 74.2 came from, expecting it to be one of his. It is one of mine:
+`results/cycle_combined_tuning_scored_only_summary.csv`, the `nested tuned` row, 74.2 +- 7.2 over the
+same 6,176 windows.
+
+The letter was quoting 74.6 +- 7.5 in the abstract, the introduction and the conclusion. That figure
+is the `O3 default` row of the same file: HGB at learning rate 0.03 and depth 3. The docstring of
+`run_combined_tuning.py` says where those two settings come from, and it is unambiguous:
+
+    Those settings come from task O3, which chose them by nested LOSO and then observed that seven of
+    the eight folds picked the same pair. Reusing them as a fixed default means the setting was
+    informed by every subject, including the one being held out, so the number carries a caveat and
+    cannot go in a paper as it stands.
+
+and it states the test in advance: "If it is lower, the nested number is the honest one." It is lower.
+So this was decided by my own script months ago and the letter quoted the other number anyway.
+
+Three things in the letter collided, which is what makes this a correctness fix and not a preference:
+
+- AGENTS.md: "Scaling, feature selection and hyper-parameters are fitted on the training part only,
+  never on the held-out subject." The 74.6 configuration was chosen over all eight. It breaks the rule.
+- The Methods sentence promised the same thing in the letter's own voice: "All scaling, feature
+  selection and hyper-parameter choices were fitted on the training partition only." With 74.6 as the
+  quoted result that sentence is false. With 74.2 it is true.
+- The Methods also said the settings were "fixed in advance". They were not. They were chosen over all
+  eight participants and then frozen. "In advance" of *this run*, yes; in advance of seeing these
+  subjects, no, and that is how a reader will read it.
+
+What changed:
+
+- Abstract, introduction and conclusion now quote 74.2 +- 7.2. The conclusion's recall range goes
+  89--96 to 90--96, because the nested row's four non-transition recalls are 95.6 / 90.6 / 90.1 / 91.0.
+- Table~II keeps 74.6. That is deliberate: the table is the design ladder and every row of it shares
+  one frozen setting, which is what makes the ladder a like-for-like comparison of designs rather than
+  of tuning. The Results paragraph now says so in its first clause.
+- The paragraph that reports the re-choice no longer says "so the held-out participant need take no
+  part in the choice". That sentence read as a justification of the frozen number; what the 7-of-8
+  agreement actually shows is that the *setting* is stable, which is why the two figures lie within
+  half a point. It now says the held-out participant informed the frozen settings, which is the fact.
+
+Worth keeping in view: the 7-of-8 agreement holds under both rules, and so does the direction.
+
+    rule           sklearn default   O3 default (frozen)   nested tuned   folds picking 0.03 / depth 3
+    scored_only    71.3 +- 5.8       74.6 +- 7.5           74.2 +- 7.2    7 of 8 (Sub01_H picks 0.3)
+    measured       71.3 +- 5.1       75.7 +- 8.0           74.9 +- 7.0    7 of 8 (Sub07_H picks 0.3)
+
+The nested figure's transition recalls are 38.6 and 41.3 against the frozen 41.0 and 42.8, so nothing
+in the letter's argument about transitions moves.
+
+The checker had a hole exactly here. `cycle_combined_tuning_*_summary.csv` was not among its inputs,
+and the docstring said the nested figure was "verified in TRAINING_PLAN.md against the files named
+there" -- that is, verified by me having written it down. It is now a checked input with four new
+patterns, and the mutation test passes: planting the old 74.6 / 7.5 back into the abstract reports
+`letter says ['74.6', '7.5'], the files give ['74.2', '7.2']` and exits 1. 41 prose figures now.
+
+### One thing I did not change, and it needs a human
+
+The abstract still reads "74.2 +- 7.2 % ... against 59.0 +- 6.7 % without them". The 59.0 is the
+ladder's single-cycle row under the frozen settings; there is no nested single-cycle run, because
+`run_combined_tuning.py` only ever tuned the one design. So the pair is not strictly like for like:
+the endpoint is nested and the baseline is frozen. It understates the gain rather than inflating it,
+if the baseline is optimistic by a similar margin, so it is the conservative direction -- but it is
+still two protocols either side of an "against", and a reviewer may say so. The clean fixes are to
+run the ladder's single-cycle row through the nested loop as well, or to word the gain as a range.
+
+### The letter is now five pages, and that is not worth fixing yet
+
+The correctness fix cost 129 net characters and pushed references [17] and [18] onto a fifth page.
+I tightened my own two added sentences and four abstract clauses to buy it back and it did not move:
+page 4 holds 7,025 characters where it held 7,175 before, so a float anchors its start and cutting
+earlier prose only shrinks page 3. Cutting further means dropping a claim or a reference.
+
+I stopped there, because the 4-page limit belongs to `IEEE_lsens`, and the letter is still compiled
+under `\documentclass[journal]{IEEEtran}` as a placeholder. The real class sets its own geometry,
+column widths and bibliography style, so the page count under it is simply unknown and every
+character I cut now is cut against the wrong ruler. The page budget is a question to settle once
+`IEEE_lsens.cls` arrives, which is already on Mahatva's list. The abstract is 189 words, which is
+also worth re-checking against the journal's own limit at that point.
