@@ -691,6 +691,35 @@ folds**, not eight. The 8-of-8 came later, from O1c's bare-estimator re-run. Wit
 is seven again — so the per-fold choice has been 7, 8, 7 across three runs of the same question, which
 is worth knowing before anyone writes "every fold agreed" again.
 
+### The ablation under both rules: the conclusion holds, and the letter's version is the conservative one
+
+Both rules regenerated under explicit names on 26 Dec. The `scored_only` figures reproduce the
+letter exactly — posterior 4 at $+0.23\pm2.89$ (p = 0.832, worse on 3/8) and anterior 3 at
+$-2.90\pm2.48$ (p = 0.0131, worse on 7/8) — so the overwrite is fully repaired and the letter's
+sensor sentence is sound. Paired HGB_tuned differences from the full band:
+
+| subset | scored_only | measured |
+|---|---|---|
+| posterior 4 S3--S6 | $+0.23\pm2.89$, p 0.832, 3/8 | $-0.42\pm3.66$, p 0.752, 4/8 |
+| spread 4 S1 S3 S5 S7 | $+0.48\pm3.37$, p 0.702, 4/8 | $+0.14\pm2.82$, p 0.894, 4/8 |
+| anterior 4 S1 S2 S7 S8 | $-2.62\pm3.28$, p 0.058, 6/8 | $-2.87\pm2.53$, p 0.0148, 7/8 |
+| **anterior 3 S1 S2 S8** | $-2.90\pm2.48$, **p 0.0131**, 7/8 | $-4.14\pm2.98$, **p 0.0057**, 7/8 |
+| S1 alone | $-4.79\pm6.23$, p 0.066, 5/8 | $-5.85\pm6.57$, p 0.0399, 7/8 |
+
+**The conclusion is the same under both rules and the letter reports the weaker version of it.** The
+anterior-3 loss is larger and more significant under `measured` ($-4.14$, p = 0.0057) than under the
+rule we publish ($-2.90$, p = 0.0131), and anterior 4 crosses from p = 0.058 to p = 0.0148. So
+nobody can argue the sensor claim is an artefact of the conservative training rule: relaxing the rule
+makes it stronger. That is worth one clause if a reviewer asks, and worth not putting in the letter
+otherwise, since the four-page budget is already spent.
+
+**One honest wrinkle.** Posterior 4 flips sign between rules, $+0.23$ to $-0.42$. Both are
+emphatically null (p = 0.83 and p = 0.75, four of eight participants worse either way), so "four
+channels match eight" survives — but the letter's specific "$+0.2\pm2.9$ points paired" is a
+`scored_only` figure and should not be quoted as though the sign meant something. It does not. If
+that sentence ever needs rewriting, "no measurable difference" is the claim the data supports in both
+directions, not "slightly better".
+
 ### Auditing every number in the letter, instead of the ones I already knew about
 
 The checker had grown to 47 figures by adding whatever I happened to be editing. That is a
