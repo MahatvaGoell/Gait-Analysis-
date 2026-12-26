@@ -42,8 +42,17 @@ about 11% more of them. Neither is leakage: in a LOSO fold the calibration walks
 Scoring is identical either way: measured windows outside the calibration walks. The convention is
 written into the summary and into the output file names, so the two cannot overwrite each other.
 
+Which rung of the ladder is tuned
+---------------------------------
+    --features combined    `+calibration+history`, the paper's reported design (the default, and the
+                           only behaviour this script had before)
+    --features one_cycle   the ladder's bottom rung: this cycle's 129 features, no calibration and no
+                           history. The abstract compares the two, and until this existed the two
+                           halves of that comparison were tuned differently -- one nested, one frozen.
+
 Run:  python -m study1.cycle.run_combined_tuning [--train-on scored_only|measured]
-      ->  results/cycle_combined_tuning_<train_on>_*.csv
+                                                 [--features combined|one_cycle]
+      ->  results/cycle_combined_tuning_<train_on>[_<features>]_*.csv
 """
 from __future__ import annotations
 
@@ -115,6 +124,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Nested-LOSO tuning of the combined model.")
     parser.add_argument("--train-on", choices=("scored_only", "measured"), default="scored_only",
                         help="Whether the calibration walks may also serve as labelled training data.")
+    parser.add_argument("--features", choices=("combined", "one_cycle"), default="combined",
+                        help="Which rung of the design ladder to tune. `combined` is "
+                             "`+calibration+history`, the paper's reported design. `one_cycle` is the "
+                             "bottom rung: this cycle's 129 features, no calibration and no history.")
     args = parser.parse_args()
     RESULTS.mkdir(exist_ok=True)
     with (ROOT / "datasets" / "healthy_graphs.pkl").open("rb") as fh:
@@ -138,9 +151,19 @@ if __name__ == "__main__":
     P1c = calibrate(P1, bands, is_cal, measured, ref_from=F)
     P2c = calibrate(P2, bands, is_cal, measured, ref_from=F)
     use1, use2 = (ok1 & measured)[:, None], (ok2 & measured)[:, None]
-    X = np.column_stack([Fc, np.where(use1, Fc - P1c, 0.0), np.where(use2, Fc - P2c, 0.0),
-                         ok1.astype(float), ok2.astype(float)])
+    if args.features == "combined":
+        X = np.column_stack([Fc, np.where(use1, Fc - P1c, 0.0), np.where(use2, Fc - P2c, 0.0),
+                             ok1.astype(float), ok2.astype(float)])
+    else:
+        # The abstract compares the combined design against the single-cycle one. Until this flag
+        # existed the two sides of that comparison came from different protocols: the combined figure
+        # was nested, the single-cycle figure was the ladder's, which shares one frozen setting over
+        # all eight participants. The gap was the honest direction -- a frozen baseline flatters
+        # itself -- but a comparison whose two halves are tuned differently is not a comparison.
+        # This rung is the ladder's `one cycle`: raw features, no calibration, no history.
+        X = F
 
+    suffix = "" if args.features == "combined" else f"_{args.features}"
     scored = measured & ~is_cal
     trainable = scored if args.train_on == "scored_only" else measured
     print(f"limb graphs kept {len(graphs)} (dropped {dict(dropped)}); {X.shape[1]} features; "
@@ -178,7 +201,7 @@ if __name__ == "__main__":
         print(f"{name:16s} BA {row['balanced_accuracy_mean']:5.1f} +- {row['balanced_accuracy_sd']:4.1f}  "
               f"F1 {row['macro_f1_mean']:5.1f} +- {row['macro_f1_sd']:4.1f}  "
               f"S->L {row['recall_short_to_long']:5.1f}  L->S {row['recall_long_to_short']:5.1f}", flush=True)
-        tag = f"{args.train_on}_{name.replace(' ', '_')}"
+        tag = f"{args.train_on}{suffix}_{name.replace(' ', '_')}"
         np.savetxt(RESULTS / f"cycle_combined_tuning_{tag}_confusion.csv", confusion(y[scored], p[scored], CLASSES),
                    fmt="%d", delimiter=",", header=",".join(CLASSES))
         with (RESULTS / f"cycle_combined_tuning_{tag}_per_subject.csv").open("w", newline="") as fh:
@@ -188,10 +211,10 @@ if __name__ == "__main__":
                 w.writerow([s, round(v["balanced_accuracy"] * 100, 1), round(v["macro_f1"] * 100, 1)] +
                            [round(v[f"recall_{c}"] * 100, 1) for c in CLASSES])
 
-    with (RESULTS / f"cycle_combined_tuning_{args.train_on}_summary.csv").open("w", newline="") as fh:
+    with (RESULTS / f"cycle_combined_tuning_{args.train_on}{suffix}_summary.csv").open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(summary[0]), lineterminator="\n")
         w.writeheader(); w.writerows(summary)
-    with (RESULTS / f"cycle_combined_tuning_{args.train_on}_chosen.csv").open("w", newline="") as fh:
+    with (RESULTS / f"cycle_combined_tuning_{args.train_on}{suffix}_chosen.csv").open("w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(chosen[0]), lineterminator="\n")
         w.writeheader(); w.writerows(chosen)
-    print(f"\nwrote {RESULTS / f'cycle_combined_tuning_{args.train_on}_summary.csv'}")
+    print(f"\nwrote {RESULTS / f'cycle_combined_tuning_{args.train_on}{suffix}_summary.csv'}")
