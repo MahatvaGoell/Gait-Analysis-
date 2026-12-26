@@ -7,9 +7,13 @@ the exit status is non-zero if any is unmatched.
 
     python -m study1.cycle.check_letter_numbers [--letter PATH] [--rule scored_only|measured]
 
-It does not check the prose. The prose carries numbers the tables do not (per-class recalls, the
-nested figure, the cross-population and direction results); those are verified in TRAINING_PLAN.md
-against the files named there.
+It also checks the integer counts in the Methods prose - the scored-example totals and the per-class
+breakdowns - against the row sums of the confusion matrices, since those are the figures most likely
+to drift silently when a run is repeated.
+
+It does not check the rest of the prose. That carries numbers the tables do not (per-class recalls,
+the nested figure, the cross-population and direction results); those are verified in
+TRAINING_PLAN.md against the files named there.
 """
 from __future__ import annotations
 
@@ -28,6 +32,52 @@ LETTER = ROOT / "output" / "pdf" / "FMG_Sensors_Letter_Three_Models_DRAFT.tex"
 # that a future table naming them apart still checks.
 MODELS = {"SVM": ("SVM",), "HGB": ("HGB_tuned", "HGB")}
 PAIR = re.compile(r"([0-9]+\.[0-9])\s*\$\\pm\$\s*([0-9]+\.[0-9])")
+
+# The sentences that state how many examples were scored and how they divide between the classes.
+# Each pattern must find exactly one match in the letter; the counts are compared with the row sums
+# of the confusion matrices named beside them, which are the true-class counts by construction.
+COUNTS = (
+    ("healthy",
+     r"This leaves (\d+) scored healthy examples: (\d+) GI, (\d+) short, (\d+) long, "
+     r"(\d+) S\$\\to\$L, (\d+) L\$\\to\$S and (\d+) GT",
+     ["cycle_combined_plus_calibrationplus_history_HGB_tuned_LOSO_confusion.csv"]),
+    ("amputee pooled",
+     r"yielding (\d+) scored examples with both limbs pooled: (\d+) GI, (\d+) short, (\d+) long, "
+     r"(\d+) S\$\\to\$L, (\d+) L\$\\to\$S and (\d+) GT",
+     ["cycle_amputee_aligned_Sub01_A_HGB_tuned_confusion.csv",
+      "cycle_amputee_aligned_Sub02_A_HGB_tuned_confusion.csv"]),
+)
+
+
+def true_counts(names: list[str]) -> list[int]:
+    """Row sums of the given confusion matrices, added together."""
+    total = [0] * 6
+    for name in names:
+        path = RESULTS / name
+        if not path.exists():
+            sys.exit(f"{path} not found; run the script that writes it first")
+        rows = [r for r in csv.reader(path.open()) if r and not r[0].startswith("#")]
+        for i, row in enumerate(rows):
+            total[i] += sum(int(x) for x in row)
+    return total
+
+
+def check_counts(src: str) -> tuple[list[str], int]:
+    bad, checked = [], 0
+    for where, pattern, files in COUNTS:
+        found = re.findall(pattern, src)
+        if len(found) != 1:
+            bad.append(f"{where}: the sentence stating the counts was not found "
+                       f"({len(found)} matches) - reword the pattern or the letter")
+            continue
+        said = [int(x) for x in found[0]]
+        got = true_counts(files)
+        checked += 1
+        if said[0] != sum(got):
+            bad.append(f"{where}: letter says {said[0]} scored, the matrices sum to {sum(got)}")
+        if said[1:] != got:
+            bad.append(f"{where}: letter says per-class {said[1:]}, the matrices give {got}")
+    return bad, checked
 
 
 def table(src: str, label: str) -> list[str]:
@@ -89,8 +139,13 @@ if __name__ == "__main__":
         print(f"{name}: {len(rows)} rows against {csv_name}")
         problems += check(rows, pairs_of(summary(csv_name)), name)
 
+    count_problems, n_counts = check_counts(src)
+    print(f"Methods counts: {n_counts} sentences against the confusion matrices")
+    problems += count_problems
+
     for p in problems:
         print(p)
-    print(f"\n{checked} rows checked, {len(problems)} unmatched, in {args.letter.name} "
+    print(f"\n{checked} rows and {n_counts} count sentences checked, {len(problems)} unmatched, "
+          f"in {args.letter.name} "
           f"against the {args.rule} files")
     sys.exit(1 if problems else 0)
