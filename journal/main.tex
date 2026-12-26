@@ -30,7 +30,7 @@ Subject-Independent Models and Transfer to Amputated Limbs}
 \author{Ojaswi~Singh,
         Mahatva~Goel,
         and~Ashutosh~Tiwari% <-- confirm author list and order before submission
-\thanks{Manuscript submitted \TBD{date}. This work was approved by the Institutional Ethics
+\thanks{Manuscript prepared 26 December 2026. This work was approved by the Institutional Ethics
 Committee under IIT/SRIC/DEAN/2025/45.}}
 
 \markboth{IEEE Sensors Journal}{Singh \MakeLowercase{\textit{et al.}}: Gait Activity Classification from Thigh Force Myography}
@@ -167,17 +167,18 @@ Both directions of the walkway were recorded.
  & healthy (P1--P8) & A1 & A2 \\
 \midrule
 n & 8 & 1 & 1 \\
-age (y) & \TBD{age} & \TBD{age} & \TBD{age} \\
-amputation & --- & \TBD{level} & \TBD{level} \\
 affected side & --- & R (inferred) & R (inferred) \\
-prosthesis & --- & \TBD{type} & \TBD{type} \\
 recordings & 590 & 40 & 44 \\
+\midrule
+\multicolumn{4}{@{}l@{}}{age, amputation level and prosthesis type: not recorded} \\
 \bottomrule
 \end{tabular}
 \\[2pt]
-\footnotesize The affected side is not in the clinical record available to us; it is inferred in
-Section~\ref{sec:roles} from the rate at which each limb's CoP still encodes step length, and should
-be confirmed before publication.
+\footnotesize Age, amputation level and prosthesis type were not recorded with the data and are
+reported as missing rather than estimated. The affected side was not recorded either, but it does not
+have to be: Section~\ref{sec:roles} infers it from the rate at which each limb's CoP still encodes
+step length, a measurement rather than a recollection. The inference should be confirmed against the
+clinical record before publication.
 \end{table}
 
 \subsection{Reference segmentation and labelling}
@@ -557,7 +558,7 @@ on the user's own walks tracked how much of that limb remained, which suggests t
 calibration should be applied to the prosthetic side and withheld from the intact one.
 
 \section*{Acknowledgment}
-The authors thank the participants, and \TBD{acknowledgements}.
+The authors thank the participants for their time.
 
 \input{bibliography.tex}
 
