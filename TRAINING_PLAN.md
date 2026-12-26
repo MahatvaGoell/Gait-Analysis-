@@ -376,6 +376,26 @@ family, it is the obvious question to be asked, and we have the data to answer i
 ablation on the current cohort would say what our eight buy over three anterior ones. Worth doing if
 there is time, and worth a sentence either way.
 
+### The CNN comparison was not on the same windows, and the letter said it was
+
+The letter said *"a tuned 1-D convolutional network on the same windows reached 56.1 ± 7.0 %"*. It is
+not the same windows. Every CNN result in the deep track is on **6216** windows
+(`deep_tuned_cycle_loso_summary.csv`, `deep_cycle_summary.csv`, `deep_representations_summary.csv`)
+while every HGB result there is on **6176** (`deep_healthy_hgb_summary.csv`,
+`deep_healthy_hgb_strict_nested_summary.csv`), which is also the cycle track's number.
+
+Forty windows, 0.6 % of the set. It will not touch the conclusion — 56.1 against 74.6 is not a
+40-window result — but the letter was claiming a like-for-like comparison that was not one, and a
+reviewer who checks the two numbers against the files would find the mismatch before we did. The
+sentence now says the CNN ran on 6216 windows, 40 more than the feature path keeps.
+
+**This is a question for Mahatva, because the gap is inside his own track, not between tracks.** His
+HGB and his CNN disagree by 40 windows on the same dataset. The likely cause is that the raw-signal
+path keeps windows the feature path drops — a window too short to take a slope or a ten-point
+resampling from would fail the feature screen while still being a tensor the CNN can read — but that
+is a guess and he can check it in a line. Either the CNN should be restricted to the 6176, or the
+letter should keep saying the counts differ and why.
+
 ### The letter claims prior work of ours and cites nothing for it
 
 Line 48 of the draft ends: *"Our earlier work classified six gait activities from one thigh band in
