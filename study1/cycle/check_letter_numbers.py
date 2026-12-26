@@ -55,6 +55,7 @@ COUNTS = (
 # comparing them with anything.
 H = "cycle_combined_{rule}_summary.csv"
 X = "cycle_cross_population_summary.csv"
+A = "cycle_channel_ablation_paired.csv"
 
 
 def _rule_file(rule: str) -> str:
@@ -88,10 +89,20 @@ def prose_checks(rule: str) -> tuple:
         (r"Gait termination does not \(([\d.]+) and ([\d.]+)\\,\\%\)",
          [(X, ("aligned", "HGB_tuned", "healthy scaling", "Sub01_A", "both"), "recall_GT"),
           (X, ("aligned", "HGB_tuned", "healthy scaling", "Sub02_A", "both"), "recall_GT")]),
+        # the channel ablation. The letter writes the anterior-3 loss without its sign, so the
+        # pattern reads the magnitude and the file's value is negated before comparing.
+        (r"\(S3--S6, \$\+([\d.]+)\\pm([\d.]+)\$ points paired\)",
+         [(A, ("HGB_tuned", "posterior_4_S3_S4_S5_S6"), "mean_difference"),
+          (A, ("HGB_tuned", "posterior_4_S3_S4_S5_S6"), "sd_difference")]),
+        (r"lose \$([\d.]+)\\pm([\d.]+)\$ on seven of the eight \(\$p=([\d.]+)\$\)",
+         [(A, ("HGB_tuned", "anterior_3_S1_S2_S8"), "-mean_difference"),
+          (A, ("HGB_tuned", "anterior_3_S1_S2_S8"), "sd_difference"),
+          (A, ("HGB_tuned", "anterior_3_S1_S2_S8"), "p_two_tailed:3")]),
     )
 
 
 KEY_FIELDS = {
+    "cycle_channel_ablation_paired.csv": ("model", "subset"),
     "cycle_combined_summary.csv": ("config", "model", "protocol"),
     "cycle_combined_scored_only_summary.csv": ("config", "model", "protocol"),
     "cycle_cross_population_summary.csv": ("hypothesis", "model", "condition", "subject", "side"),
@@ -99,13 +110,22 @@ KEY_FIELDS = {
 
 
 def lookup(name: str, key: tuple, field: str) -> str:
+    """The field of that row, rounded as the letter prints it.
+
+    A leading '-' negates (the letter writes a loss as a positive magnitude); a trailing ':N' sets
+    the number of decimals, which is 1 by default.
+    """
+    negate = field.startswith("-")
+    field = field.lstrip("-")
+    field, _, places = field.partition(":")
     path = RESULTS / name
     if not path.exists():
         sys.exit(f"{path} not found; run the script that writes it first")
     fields = KEY_FIELDS[name]
     for r in csv.DictReader(path.open()):
         if tuple(r[f] for f in fields) == key:
-            return f'{float(r[field]):.1f}'
+            value = -float(r[field]) if negate else float(r[field])
+            return f'{value:.{int(places) if places else 1}f}'
     sys.exit(f"{name}: no row {key}")
 
 
