@@ -261,7 +261,10 @@ if __name__ == "__main__":
     # Probabilities of the combined model are kept so the order filter can run on top of it.
     proba_combined = {}
     for config, X in configs.items():
-        for model_name in ("SVM", "HGB", "HGB_tuned"):
+        # Iterate MODELS rather than a list of names. This line used to hardcode the three, so
+        # adding LDA and the random forest to the dict silently changed nothing: the run finished,
+        # wrote a summary, and the two new rows were simply absent.
+        for model_name in MODELS:
             for protocol in ("LOSO", "within-subject"):
                 if protocol == "within-subject" and config not in ("one cycle", "+calibration+history"):
                     continue
