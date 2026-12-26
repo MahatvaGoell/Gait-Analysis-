@@ -1,0 +1,11 @@
+subject,fold,calibration_walks,calibration_windows,calibration_left_windows,calibration_right_windows,scored_walks,scored_windows
+Sub01_A,Sub01_A#0,4,93,46,47,4,95
+Sub01_A,Sub01_A#1,4,94,46,48,4,82
+Sub01_A,Sub01_A#2,4,95,48,47,4,92
+Sub01_A,Sub01_A#3,4,93,46,47,4,96
+Sub01_A,Sub01_A#4,4,93,46,47,4,83
+Sub02_A,Sub02_A#0,4,82,48,34,5,119
+Sub02_A,Sub02_A#1,4,82,48,34,5,119
+Sub02_A,Sub02_A#2,4,94,48,46,4,84
+Sub02_A,Sub02_A#3,4,84,48,36,4,92
+Sub02_A,Sub02_A#4,4,84,48,36,4,96

@@ -37,7 +37,7 @@ def phase_graph(graph):
             "exclude_gt": graph.get("exclude_gt", False) or not rest_valid}
 
 
-def phase_rows(graphs, reserved=()):
+def measured_phase_rows(graphs, reserved=()):
     screened, excluded = prepare_graphs(graphs)
     screened = [phase_graph(graph) for graph in screened]
     # The existing feature builder takes a direction to name steps. Prove that
@@ -65,7 +65,12 @@ def phase_rows(graphs, reserved=()):
             sources.append(graph)
     if not rows:
         raise ValueError("No eligible measured phase windows")
-    return (history(rows), np.array([r["label"] for r in rows]), sources, excluded)
+    return rows, sources, excluded
+
+
+def phase_rows(graphs, reserved=()):
+    rows, sources, excluded = measured_phase_rows(graphs, reserved)
+    return history(rows), np.array([r["label"] for r in rows]), sources, excluded
 
 
 def fit(X, y):

@@ -1,0 +1,7 @@
+subject,side,walks,complete_class_bootstrap_draws,calibration_ba_change_ci_low_pp,calibration_ba_change_ci_high_pp
+Sub01_A,both,20,10000,2.5413,12.1377
+Sub01_A,L,19,10000,-8.563,6.8967
+Sub01_A,R,19,10000,8.7851,25.667
+Sub02_A,both,22,10000,-4.4974,4.3571
+Sub02_A,L,22,10000,-7.8283,4.0404
+Sub02_A,R,21,10000,-2.1165,7.5972
