@@ -691,6 +691,34 @@ folds**, not eight. The 8-of-8 came later, from O1c's bare-estimator re-run. Wit
 is seven again — so the per-fold choice has been 7, 8, 7 across three runs of the same question, which
 is worth knowing before anyone writes "every fold agreed" again.
 
+### Auditing every number in the letter, instead of the ones I already knew about
+
+The checker had grown to 47 figures by adding whatever I happened to be editing. That is a
+self-selecting set: it covers what I thought to cover. So on 26 Dec I did it the other way — pulled
+**every numeric token in the letter body** (184 tokens, 128 distinct, preamble and bibliography
+excluded) and asked which have no literal match anywhere in `results/cycle_*.csv`.
+
+Ten came back. Seven were false alarms worth understanding: `249`, `511`, `2310`, `2331`, `781` and
+`972` are per-class and total scored counts that exist in the confusion matrices as **row sums**, not
+as cells, which is exactly how `check_counts()` verifies them; `300` is a window length and a tree
+count. `2025` is the ethics approval number.
+
+The two that mattered:
+
+- **`266` of 271** — the limb-agreement figure. Backed by nothing but a docstring. Now recomputed,
+  reproduced exactly, and written to `results/cycle_limb_agreement.csv` by
+  `study1/cycle/check_limb_agreement.py`, with the checker reading it. See the section above.
+- **`958`** — intermediate arithmetic in the amputee window accounting (972 − 14 = 958, then − 177 =
+  781). Not in a CSV, but `run_amputee_models.py:188` prints the whole chain, and the comment two
+  lines above it records that an earlier version of that line named only the flagged windows and so
+  read as though 972 − 14 = 781. So this one had already been caught and deliberately spelled out.
+  Left as is: the endpoints are checked against the confusion matrices and the middle is arithmetic.
+
+**The method is the point, not the two findings.** A checker you extend as you edit will always
+cover what you were already thinking about. Enumerating the artefact and subtracting what is covered
+finds the other kind. Worth re-running before submission, and worth doing to the conference paper,
+which has no checker at all.
+
 ### The second rule's ablation silently destroyed the first rule's, which the letter rests on
 
 `run_channel_ablation.py` takes `--train-on` and wrote `results/cycle_channel_ablation_summary.csv`
