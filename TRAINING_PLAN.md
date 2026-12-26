@@ -1367,3 +1367,61 @@ column widths and bibliography style, so the page count under it is simply unkno
 character I cut now is cut against the wrong ruler. The page budget is a question to settle once
 `IEEE_lsens.cls` arrives, which is already on Mahatva's list. The abstract is 189 words, which is
 also worth re-checking against the journal's own limit at that point.
+
+## Mahatva's one-line aside about Sub01_A's right side reproduces here, and the pooled column hid it
+
+Buried at the end of his message: "In the separate healthy transfer check, calibration clearly helped
+only Sub01_A's right recording side." That is a different task from ours -- his is the four-class
+personalized check, ours the six-class transfer in the letter -- so I read it as a remark about his
+own run and went to see whether ours disagreed. It does not disagree. It says the same thing, and I
+had not noticed, because every write-up of this result so far quotes the limb-pooled column.
+
+`own calibration` minus `healthy scaling`, in points of balanced accuracy, from
+`results/cycle_cross_population_summary.csv`:
+
+    hypothesis  model       subject        L        R     both
+    aligned     SVM         Sub01_A    -17.1    +16.6     -0.4
+    aligned     SVM         Sub02_A    -17.6     +5.2     -7.0
+    aligned     HGB_tuned   Sub01_A    -13.8     +9.4     -2.7
+    aligned     HGB_tuned   Sub02_A     -2.1     -2.0     -2.2
+    opposed     SVM         Sub01_A     -2.1    +20.5     +8.9
+    opposed     SVM         Sub02_A    -19.5     +7.3     -6.9
+    opposed     HGB_tuned   Sub01_A     +0.9     +8.5     +4.3
+    opposed     HGB_tuned   Sub02_A     -1.4    +11.0     +4.5
+
+Calibration helps the right recording side in 7 of 8 rows and hurts the left in 7 of 8. The pooled
+column averages a systematic +10 against a systematic -9 and lands on mush: mixed signs, small
+magnitudes, no pattern. The letter's sentence -- "Re-centring on the participant's own calibration
+walks does not recover it and costs 0.4 to 7.0 points" -- is that mush. The four numbers in it are
+real and are the four `aligned` pooled rows, so the sentence is not false; it is a correct summary of
+the one view of this result that has the finding averaged out of it.
+
+Two things make the asymmetry worth taking seriously rather than filing as noise. It is large, up to
+20.5 points on one side against 19.5 on the other. And it survives the direction assumption: the same
+sign pattern holds under `aligned` and `opposed` alike, which is more than most of our amputee numbers
+can say, since the walking direction is the standing caveat on all of them.
+
+The irritating part is that `run_cross_population.py` saw this coming. Its docstring, line 32:
+"Limb roles are unconfirmed, so sides are reported as L, R and both pooled." The script reports per
+side *because* the roles are unknown, and then every summary I wrote read the pooled column. The data
+was never missing. The reading was.
+
+### This makes a blocked supervisor question load-bearing
+
+The asymmetry cannot be interpreted without knowing which side is amputated for A1 and A2. If the
+right recording side is the intact limb in both, then "calibration helps the intact limb and hurts the
+prosthetic one" is a clean mechanism and a better result than the one the letter currently states: it
+would say the band's output from an intact limb *is* a shifted version of a healthy limb's, which is
+precisely what re-centring fixes, and that the prosthetic limb's is not. If the sides differ between
+the two participants, the pattern is a recording or placement artefact instead. The data cannot tell
+us which, because `side` is the thigh the band sat on, taken from the band name, not a role.
+
+`\TBD{level, side}` has been on the supervisor's list as Table I metadata -- something to fill in for
+completeness. It is now the thing that decides whether a real result can be reported at all. It should
+move to the top of what we ask him.
+
+I did not rewrite the letter's sentence. It is not false, the honest replacement is longer than the
+space the letter has, and its conclusion depends on metadata we do not have, so writing it now means
+writing it twice. The three options, for Ojaswi and sir to pick from, are to leave the pooled sentence
+and say nothing; to report the asymmetry as an unexplained observation; or to wait for the affected
+side and report the mechanism if it holds.
