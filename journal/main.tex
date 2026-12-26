@@ -53,9 +53,9 @@ all eight, while the three anterior channels recommended elsewhere for amputees 
 between-subject loss separates into a per-user offset that two unlabelled calibration walks remove,
 lifting step-length recall from 57--66 to 82\,\%, and a sequence effect they do not touch, which the
 preceding cycles supply. Applying the healthy model to an amputee limb, re-centring on that
-participant's own walks helps or hurts in proportion to how much of the limb remains: it is worth up
-to 14 points on the limb whose centre-of-pressure no longer encodes step length, and costs up to 10
-points on the limb whose does.
+participant's own walks is worth up to 14 points on the limb whose centre-of-pressure no longer
+encodes step length; on the limb whose does, the effect is smaller and its sign depends on how the
+healthy reference is built.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -301,6 +301,10 @@ design & SVM & HGB$^\dagger$ & SVM & HGB$^\dagger$ \\
 \input{tables/tab_protocol.tex} \\
 \bottomrule
 \end{tabular}
+\\[2pt]
+\footnotesize Only the two ends of the ladder are run under both protocols. The question this table
+asks is whether the gain from calibration and history survives when the participant is already known,
+and the rungs between the two answer it no better than its ends while costing the same compute.
 \end{table}
 
 \subsection{Where the error falls}
@@ -345,6 +349,12 @@ the frozen setting, because seven of the eight folds select the same learning ra
 3 --- the setting is stable, which is why the two figures are close, but stability is not the same as
 independence. Against the library defaults the tuning is worth three points, bought entirely on the
 transitions. The same pattern holds under both training rules.
+
+This matters for the comparison the abstract draws, because the single-cycle figure it is quoted
+against comes from Table~\ref{tab:ladder}, which shares one frozen setting across its rungs. Putting
+the single-cycle design through the same nested loop returns 59.0\,$\pm$\,6.7\,\%, unchanged to the
+decimal: all eight folds select learning rate 0.03 and depth 3 there, so the baseline has nothing to
+give up and the two halves of the comparison are tuned under one rule.
 
 \begin{table*}[!t]
 \caption{Cost of choosing the HGB hyper-parameters honestly}
@@ -405,6 +415,41 @@ eight participants.}
 \label{fig:ablation}
 \end{figure}
 
+\subsection{Are the two bands mounted the same way round?}
+\label{sec:orientation}
+Every model above pools the left and right limb recordings and treats channel $i$ as one feature on
+both. That is only correct if the two bands share a rotational orientation, and nothing in the
+protocol records that they do; Fig.~\ref{fig:placement} describes one band on one thigh.
+
+The data settle it without anyone having to remember. A band is a ring of eight sensors, so a
+remounting is a rotation of the ring, and wearing the same band the same physical way on the other
+thigh is a \emph{reflection} of it, because the limb is mirrored: index order runs anterior to medial
+on one leg and anterior to lateral on the other. Within a participant the two thighs are near mirror
+images walking the same cycle, so if the mounting agrees the mean per-channel waveform over the gait
+cycle should match channel for channel. We scored all sixteen symmetries of the ring on the healthy
+cohort, correlating each participant's mean $z$-scored cycle on the left band against the right.
+
+The winner is not the identity. It is the reflection that fixes S1 and S5 and swaps S2 with S8, S3
+with S7 and S4 with S6: mean $r$ 0.81 against 0.75 for the identity, higher in six of the eight
+participants, $+0.064$ on average, exact sign-flip permutation $p=0.031$. Five of the eight channels
+individually select their mirror partner where chance would give one. \textbf{The two bands are
+mirrored.} That the reflection's only two fixed points are S1 and S5 --- the two sensors nearest the
+thigh's own midline, and the only two a mirror could fix --- is a second, independent check on the
+channel numbering of Fig.~\ref{fig:placement}, which was otherwise taken on trust from the build.
+
+It does not, however, change what a classifier can do. Remapping the right band into the left band's
+order and repeating the leave-one-subject-out moves the single-cycle design from
+59.0 to 59.5\,\% ($p=0.81$) and the combined design from 74.6 to 74.4\,\% ($p=1.00$), better in four
+of eight participants either way. Pooling the two bands is therefore safe in practice even though
+the channels do not correspond: the features are per-channel statistics, and a tree ensemble can
+split on the side-specific pattern directly.
+
+The ablation of Section~\ref{sec:ablation} is unaffected for a sharper reason. Its significant
+subset, the anterior three S1, S2 and S8, maps to \emph{itself} under the reflection, as do S1 alone
+and the spread four. The only two subsets that do not are the anterior four and the posterior four,
+which are exactly the two with no significant effect. No conclusion this paper draws from the
+channel count depends on the orientation question.
+
 \subsection{Subject-dependent amputee models}
 Table~\ref{tab:amputee} reports the two amputee models with whole walks held out. Both reach
 roughly the healthy subject-independent level on their own user, and the cycle history helps A1
@@ -448,11 +493,10 @@ a clinical record, and it should be confirmed; no analysis in this paper depends
 correct, only its interpretation.
 
 With the roles in hand, the transfer result resolves. Applying the healthy model unchanged, the two
-limbs respond to re-centring in opposite directions, and the size of the response tracks how intact
-the limb is (Fig.~\ref{fig:limb}): re-centring is worth $+13.8$ and $+5.4$ points on the two inferred
-prosthetic limbs and costs $-8.0$ and $-10.2$ points on the two inferred intact ones, monotonically
-in the CoP measure. Pooled over both limbs these cancel, which is why the effect is invisible in a
-limb-pooled summary.
+limbs respond to re-centring in opposite directions (Fig.~\ref{fig:limb}): re-centring is worth
+$+13.8$ and $+5.4$ points on the two inferred prosthetic limbs and costs $-8.0$ and $-10.2$ points on
+the two inferred intact ones. Pooled over both limbs these cancel, which is why the effect is
+invisible in a limb-pooled summary.
 
 The reading is mechanical. On an \emph{intact} limb the band's output already resembles what the
 healthy model was trained on, so re-centring on that participant's own walks moves the features off
@@ -461,6 +505,19 @@ that distribution to begin with, and re-centring brings them partly back. The li
 the insole and the transfer effect from the band, two separate instruments, and the amputee labels
 come from the protocol sheet rather than from CoP, so no step of this argument feeds another. The
 pattern also holds under both readings of the walking direction.
+
+It does not survive every reasonable change of baseline, and the part that fails is worth stating
+plainly. The healthy reference above pools the calibration windows of both bands, and
+Section~\ref{sec:orientation} has just shown that the two bands are mirrored, so a pooled reference
+averages two different muscles per channel and is mis-specified for either side. A deployed device
+knows which thigh its band is on, so the fairer baseline is a reference built from the matching side
+alone. Rebuilt that way, the gain on the two prosthetic limbs is unchanged at $+13.9$ and $+3.9$
+points, and A1's intact limb costs more, $-15.5$; but A2's intact limb turns from $-10.2$ to $+3.1$,
+so for that participant re-centring now helps both limbs slightly and the asymmetry disappears. The
+direction therefore holds for both prosthetic limbs and for A1 throughout, while the claim that
+re-centring \emph{costs} accuracy on an intact limb rests on one participant once the baseline is
+specified correctly. With two amputees we report an asymmetry, not a law, and a cohort large enough
+to test it is the obvious next study.
 
 \begin{table}[!t]
 \caption{Limb role inferred from CoP evidence, and the effect of own-calibration}
@@ -519,10 +576,13 @@ different population.
 
 The transfer result is the one we find most interesting and the one with the smallest sample. Two
 participants cannot establish that calibration helps prosthetic limbs and hurts intact ones. What
-they can do is show that the effect is large, ordered, consistent across classifiers and robust to
-the direction assumption, and that it is invisible if the limbs are pooled. If it holds in a larger
-cohort, it has a direct design implication: a donning calibration is worth having on the prosthetic
-side and worth \emph{skipping} on the intact side, which is the opposite of treating both limbs alike.
+they can do is show that the gain on the prosthetic limb is large, consistent across classifiers,
+robust to the direction assumption and to how the healthy reference is built, and invisible if the
+limbs are pooled. The loss on the intact limb is the fragile half: it holds for A1 under either
+baseline but reverses for A2 once the reference is built per side, so we claim only that calibration
+does not help an intact limb as it helps a prosthetic one. If the fuller pattern holds in a larger
+cohort it has a direct design implication --- a donning calibration worth having on the prosthetic
+side and worth \emph{skipping} on the intact one --- but two participants cannot carry it.
 
 We make no accuracy claim against insole-based classification. The point of a thigh band is that it
 removes the foot-mounted component, not that it beats one.
@@ -553,9 +613,10 @@ with gait initiation, gait termination and both step lengths recognised at 90--9
 four of the eight channels sufficed. Subject-dependent models for two amputation classes reached
 75.4\,$\pm$\,8.8\,\% and 74.5\,$\pm$\,4.8\,\% on unseen walks of the same participant. The remaining
 error concentrates in the step-length transitions, which a sequence model rather than a per-cycle
-classifier should address. Applying the healthy model to an amputated limb, the value of re-centring
-on the user's own walks tracked how much of that limb remained, which suggests that a donning
-calibration should be applied to the prosthetic side and withheld from the intact one.
+classifier should address. Applying the healthy model to an amputated limb, re-centring on the user's
+own walks was worth most on the limb whose centre-of-pressure had stopped encoding step length, which
+suggests a donning calibration targeted at the prosthetic side; whether it should be withheld from
+the intact side needs more than two participants to decide.
 
 \section*{Acknowledgment}
 The authors thank the participants for their time.

@@ -124,16 +124,40 @@ def fig_limb() -> None:
         c = "#a33" if pros else "#123b63"
         ax.plot([xc] * len(g), g, "_", ms=7, color=c, alpha=0.45, mew=0.9)
         ax.plot(xc, mu, "o" if pros else "s", ms=5, color=c)
-        ax.annotate(name, (xc, mu), textcoords="offset points",
-                    xytext=(0, 8 if mu > 0 else -13), ha="center", fontsize=6.4, color=c)
+        # The two intact limbs sit at 95.0 and 95.5 % and their labels collide if both are
+        # centred under the marker; put those to the left instead, where the 2.2 pp gap between
+        # them is enough to separate the text.
+        if xc > 80:
+            ax.annotate(name, (xc, mu), textcoords="offset points", xytext=(-9, 0),
+                        ha="right", va="center", fontsize=6.4, color=c)
+        else:
+            ax.annotate(name, (xc, mu), textcoords="offset points",
+                        xytext=(0, 8 if mu > 0 else -13), ha="center", fontsize=6.4, color=c)
     ax.plot([p[0] for p in pts], [p[1] for p in pts], lw=0.8, color="#888", zorder=0)
+
+    # The same four limbs against a healthy reference built from the matching recording side only.
+    # The bands are mirrored (run_band_orientation.py), so the pooled reference that the filled
+    # markers use averages two muscles per channel. A reader should be able to see at a glance which
+    # part of this result depends on that and which does not: the two prosthetic gains barely move,
+    # A1's intact limb costs more, and A2's intact limb changes sign.
+    gain = {(r["subject"], r["side"]): float(r["calibration_gain"])
+            for r in rows("cycle_cross_population_sidecheck_gain.csv")
+            if r["reference"] == "healthy scaling (per side)"}
+    xs = [p[0] for p in pts]
+    ys = [gain[(n.split()[0][:5] + "_" + n.split()[0][-1], n.split()[1])] for *_, n, _ in pts]
+    ax.plot(xs, ys, "^", ms=4.5, mfc="none", mec="#777", mew=0.9, ls="--", lw=0.7, color="#bbb",
+            zorder=0)
+
     ax.axhline(0, lw=0.7, color=INK, zorder=0)
     ax.set_xlabel("walks whose CoP still encodes step length (%)")
     ax.set_ylabel("gain from own-calibration (pp)")
     ax.set_xlim(-6, 106)
     hp = plt.Line2D([], [], marker="o", ls="", color="#a33", ms=5, label="inferred prosthetic")
     hi = plt.Line2D([], [], marker="s", ls="", color="#123b63", ms=5, label="inferred intact")
-    ax.legend(handles=[hp, hi], frameon=False, loc="upper right", handletextpad=0.4)
+    hs = plt.Line2D([], [], marker="^", ls="--", color="#999", mfc="none", ms=4.5,
+                    label="per-side reference")
+    ax.legend(handles=[hp, hi, hs], frameon=False, loc="upper right", handletextpad=0.4,
+              fontsize=6.4)
     ax.set_title("Dashes: the four model $\\times$ direction runs per limb", loc="left")
     fig.tight_layout(pad=0.3)
     fig.savefig(OUT / "fig_limb.pdf"); plt.close(fig)

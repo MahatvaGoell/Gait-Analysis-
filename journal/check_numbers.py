@@ -26,6 +26,10 @@ A = "cycle_amputee_summary.csv"
 L = "cycle_limb_agreement.csv"
 R = "cycle_limb_roles.csv"
 D = "deep_tuned_cycle_loso_summary.csv"
+O = "cycle_band_orientation_summary.csv"
+OL = "cycle_band_orientation_loso.csv"
+G = "cycle_cross_population_sidecheck_gain.csv"
+T1 = "cycle_combined_tuning_scored_only_one_cycle_summary.csv"
 
 KEYS = {
     H: ("config", "model", "protocol"),
@@ -33,6 +37,10 @@ KEYS = {
     A: ("hypothesis", "subject", "record", "side", "config", "model"),
     L: ("population",),
     R: ("population", "subject", "side"),
+    O: ("statistic",),
+    OL: ("design", "channels"),
+    G: ("reference", "subject", "side"),
+    T1: ("settings",),
 }
 
 one = ("one cycle", "HGB_tuned", "LOSO")
@@ -41,6 +49,7 @@ his = ("history", "HGB_tuned", "LOSO")
 both = ("+calibration+history", "HGB_tuned", "LOSO")
 amp1 = ("aligned", "Sub01_A", "all", "both", "+history", "SVM")
 amp2 = ("aligned", "Sub02_A", "all", "both", "+history", "SVM")
+POOL, SIDE = "healthy scaling (pooled)", "healthy scaling (per side)"
 
 # (regex over the LaTeX source, [(file, row key, field), ...] in the order the groups appear)
 CHECKS = [
@@ -72,6 +81,35 @@ CHECKS = [
       (A, amp2, "balanced_accuracy_mean"), (A, amp2, "balanced_accuracy_sd")]),
     (r"it falls to ([\d.]+) and ([\d.]+)\\,\\%", [(H, one, "recall_short"), (H, one, "recall_long")]),
     (r"lift those recalls to ([\d.]+) and ([\d.]+)\\,\\%", [(H, cal, "recall_short"), (H, cal, "recall_long")]),
+
+    # Band orientation. The mirror is the paper's claim, so both halves of the comparison, the
+    # effect size and the exact permutation p are checked, not just the winner.
+    (r"mean \$r\$ ([\d.]+) against ([\d.]+) for the identity",
+     [(O, ("mirror_mean_r",), "value:2"), (O, ("identity_mean_r",), "value:2")]),
+    (r"\$\+([\d.]+)\$ on average, exact sign-flip permutation \$p=([\d.]+)\$",
+     [(O, ("mirror_minus_identity",), "value:3"), (O, ("permutation_p",), "value:3")]),
+    (r"single-cycle design from ([\d.]+) to ([\d.]+)\\,\\% \(\$p=([\d.]+)\$\)",
+     [(OL, ("one cycle", "as recorded"), "balanced_accuracy_mean"),
+      (OL, ("one cycle", "right band mirrored"), "balanced_accuracy_mean"),
+      (OL, ("one cycle", "as recorded"), "permutation_p:2")]),
+    (r"combined design from ([\d.]+) to ([\d.]+)\\,\\% \(\$p=([\d.]+)\$\)",
+     [(OL, ("+calibration+history", "as recorded"), "balanced_accuracy_mean"),
+      (OL, ("+calibration+history", "right band mirrored"), "balanced_accuracy_mean"),
+      (OL, ("+calibration+history", "as recorded"), "permutation_p:2")]),
+
+    # The per-limb calibration gains, under both ways of building the healthy reference. These are
+    # the paper's most fragile claim, so every one of the six figures in it is bound to a file.
+    (r"re-centring is worth\s+\$([+-][\d.]+)\$ and \$([+-][\d.]+)\$ points on the two inferred",
+     [(G, (POOL, "Sub01_A", "R"), "calibration_gain:+1"), (G, (POOL, "Sub02_A", "R"), "calibration_gain:+1")]),
+    (r"costs \$([+-][\d.]+)\$ and \$([+-][\d.]+)\$ points on\s*the two inferred intact ones",
+     [(G, (POOL, "Sub01_A", "L"), "calibration_gain:+1"), (G, (POOL, "Sub02_A", "L"), "calibration_gain:+1")]),
+    (r"unchanged at \$([+-][\d.]+)\$ and \$([+-][\d.]+)\$\s*points, and A1's intact limb costs more, \$([+-][\d.]+)\$",
+     [(G, (SIDE, "Sub01_A", "R"), "calibration_gain:+1"), (G, (SIDE, "Sub02_A", "R"), "calibration_gain:+1"),
+      (G, (SIDE, "Sub01_A", "L"), "calibration_gain:+1")]),
+    (r"nested loop returns ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%, unchanged to the",
+     [(T1, ("nested tuned",), "balanced_accuracy_mean"), (T1, ("nested tuned",), "balanced_accuracy_sd")]),
+    (r"A2's intact limb turns from \$([+-][\d.]+)\$ to \$([+-][\d.]+)\$",
+     [(G, (POOL, "Sub02_A", "L"), "calibration_gain:+1"), (G, (SIDE, "Sub02_A", "L"), "calibration_gain:+1")]),
 ]
 
 # Integer counts that must match a confusion matrix's row sums.
@@ -91,11 +129,13 @@ CACHE: dict[str, dict] = {}
 
 
 def look(name: str, key: tuple, field: str) -> str:
-    field, _, places = field.partition(":")
+    field, _, spec = field.partition(":")
+    sign = "+" if spec.startswith("+") else ""      # ":+1" keeps the leading + the paper writes
+    places = int(spec.lstrip("+") or 1)
     t = CACHE.setdefault(name, table(name))
     if key not in t:
         raise SystemExit(f"{name}: no row {key}")
-    return f"{float(t[key][field]):.{int(places) if places else 1}f}"
+    return f"{float(t[key][field]):{sign}.{places}f}"
 
 
 def main() -> int:
