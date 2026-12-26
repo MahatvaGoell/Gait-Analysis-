@@ -1,0 +1,13 @@
+n_channels,n_features,config,model,protocol,train_on,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT
+8,389,all 8,SVM,LOSO,scored_only,70.8,8.8,72.0,7.6,84.3,83.2,92.4,43.4,39.5,84.0
+8,389,all 8,HGB_tuned,LOSO,scored_only,74.6,7.5,74.9,6.6,95.6,89.5,89.7,41.0,42.8,91.0
+3,149,anterior 3 S1 S2 S8,SVM,LOSO,scored_only,68.5,7.1,68.1,4.6,87.9,80.6,85.0,36.9,42.8,83.4
+3,149,anterior 3 S1 S2 S8,HGB_tuned,LOSO,scored_only,71.7,5.6,71.6,4.0,95.6,85.9,88.2,37.8,36.2,88.8
+4,197,anterior 4 S1 S2 S7 S8,SVM,LOSO,scored_only,68.6,6.6,68.8,4.7,89.5,81.5,87.9,31.7,37.3,87.9
+4,197,anterior 4 S1 S2 S7 S8,HGB_tuned,LOSO,scored_only,72.0,5.5,71.6,4.3,96.0,86.9,88.7,34.5,36.9,91.0
+4,197,posterior 4 S3 S4 S5 S6,SVM,LOSO,scored_only,73.2,7.8,72.8,5.9,86.5,81.2,88.5,54.6,50.2,79.8
+4,197,posterior 4 S3 S4 S5 S6,HGB_tuned,LOSO,scored_only,74.8,6.6,74.5,5.7,96.6,86.5,89.5,42.2,47.6,89.2
+4,197,spread 4 S1 S3 S5 S7,SVM,LOSO,scored_only,71.8,9.0,71.8,7.3,86.3,83.6,90.7,44.6,44.3,88.1
+4,197,spread 4 S1 S3 S5 S7,HGB_tuned,LOSO,scored_only,75.0,6.5,74.4,5.7,96.2,87.2,89.9,42.6,46.1,92.2
+1,53,S1 alone,SVM,LOSO,scored_only,67.3,7.3,61.0,5.5,90.3,63.6,67.1,53.0,56.5,75.1
+1,53,S1 alone,HGB_tuned,LOSO,scored_only,69.8,6.9,66.3,5.6,95.4,75.5,77.4,47.4,42.4,81.4

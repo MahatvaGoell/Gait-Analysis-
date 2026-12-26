@@ -460,6 +460,73 @@ three ways out and they are not equivalent:
 questions list below. Note also that "our earlier work" names the authors to any reviewer who looks,
 so if Sensors Letters reviews double-blind the phrasing is a problem independently of the citation.
 
+### The channel ablation: four channels match eight, three anterior ones do not
+
+`study1/cycle/run_channel_ablation.py` (`results/cycle_channel_ablation_summary.csv`), the
+`+calibration+history` design restricted to channel subsets, LOSO, `scored_only`.
+
+**The control passes exactly.** "all 8" with HGB_tuned reads 74.6 ± 7.5, macro-F1 74.9 ± 6.6, S→L
+41.0, L→S 42.8 — digit for digit the letter's Table I row, because the script calls the same
+`summarise()` the table came from rather than recomputing the arithmetic. So the subsets below are
+measured on the same scale as everything else in the letter.
+
+| channels | SVM | HGB_tuned |
+|---|---|---|
+| all 8 | 70.8 ± 8.8 | **74.6 ± 7.5** |
+| posterior 4 (S3 S4 S5 S6) | 73.2 ± 7.8 | 74.8 ± 6.6 |
+| spread 4 (S1 S3 S5 S7) | 71.8 ± 9.0 | 75.0 ± 6.5 |
+| anterior 4 (S1 S2 S7 S8) | 68.6 ± 6.6 | 72.0 ± 5.5 |
+| anterior 3 (S1 S2 S8), as `r12` recommends | 68.5 ± 7.1 | 71.7 ± 5.6 |
+| S1 alone | 67.3 ± 7.3 | 69.8 ± 6.9 |
+
+**Means are not enough here and the first draft of this section said so wrongly.** The
+between-participant SD is 5.5 to 9.0 points, far larger than the differences between subsets, so the
+means overlap almost completely. What settles it is the *paired* difference over the same eight folds
+(`study1/cycle/compare_channel_subsets.py`, `results/cycle_channel_ablation_paired.csv`), HGB_tuned:
+
+| subset | mean difference | SD | t (df 7) | p | worse on |
+|---|---|---|---|---|---|
+| posterior 4 | +0.23 | 2.89 | +0.22 | 0.83 | 3/8 |
+| spread 4 | +0.48 | 3.37 | +0.40 | 0.70 | 4/8 |
+| anterior 4 | −2.62 | 3.28 | −2.26 | 0.058 | 6/8 |
+| **anterior 3** | **−2.90** | 2.48 | **−3.30** | **0.013** | **7/8** |
+| S1 alone | −4.79 | 6.23 | −2.17 | 0.066 | 5/8 |
+
+So, stated at the strength the data actually supports:
+
+1. **Four channels are indistinguishable from eight, provided they are not all anterior.** Posterior-4
+   and spread-4 differ from the full band by a quarter and a half point, each losing on about half the
+   folds. This is the claim worth making: *the band can be halved*.
+2. **Three anterior channels are reliably worse**, by 2.9 points, losing on seven of the eight
+   held-out participants (p = 0.013). It is the only comparison in the table that clears 0.05, and it
+   is the one `r12` recommends. Its recommendation was made for locomotion-mode classification in
+   transfemoral amputees; it does not transfer to six-class activity classification here.
+3. **Which four matters less than how many.** Posterior-4 and spread-4 share only S3/S5 and land
+   within half a point of each other.
+
+**Two cautions that go with it, and must go in the letter if any of this does.** Six subsets were
+compared on the same folds, so the best subset's margin is selected and optimistic — the honest claim
+is "not distinguishable from eight", never "better than eight". And eight paired observations is
+eight; the 0.058 and 0.066 above are hints, not results.
+
+**Both tracks agree on the direction, from different models and different windows.** Mahatva's
+real-time LDA ablation (above) also finds the anterior-only set weakest and the posterior channels
+carrying the class separation, and there it is dramatic: gait termination is never detected at all
+from S1 S2 S8. The per-cycle model is gentler about it — no class collapses, it just loses three
+points — but the sign is the same in two pipelines that share no code.
+
+**This is the sensor result the letter does not have**, and the journal's scope rule is asking for
+exactly it. A reviewer who knows `r12` will ask why eight; "four would do, three anterior would not"
+answers them and is a device claim rather than an algorithm claim. One sentence in Results and one in
+the contributions paragraph would cover it — the page budget is the obstacle, and the page budget is
+provisional until the right document class is in hand.
+
+An oddity worth not over-reading: the SVM's transition recalls *rise* as channels are removed — S→L
+54.6 and L→S 50.2 on posterior-4, and 53.0 / 56.5 on S1 alone, against 43.4 / 39.5 on all eight,
+which are the highest transition recalls anywhere in this study. The likely cause is that 389
+features over 6,176 windows overfits a margin classifier and fewer channels regularise it. It is not
+a sensor finding and should not be reported as one without checking it properly.
+
 ### Queued: LDA and a random forest have never been run on the cohort the letter reports
 
 Methods says "four classifiers were compared". That is true of `results/cycle_summary.csv`, which has
