@@ -241,7 +241,7 @@ if __name__ == "__main__":
     prefix = "cycle_combined_summary.csv" if args.rule == "measured" else f"cycle_combined_{args.rule}_summary.csv"
     problems, checked = [], 0
     for label, name, csv_name in (("tab:h", "Table II", prefix),
-                                  ("tab:amp", "Table IV", "cycle_amputee_summary.csv")):
+                                  ("tab:amp", "Table III", "cycle_amputee_summary.csv")):
         rows = table(src, label)
         checked += len(rows)
         print(f"{name}: {len(rows)} rows against {csv_name}")
