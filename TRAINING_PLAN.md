@@ -811,12 +811,41 @@ convention has to be chosen deliberately and named in the letter.** Both are bei
 under whichever rule we agree. The default is `scored_only`, Mahatva's rule, because it makes the
 paper's claim that the calibration walks are unlabelled literally true.
 
-### Next (Ojaswi)
+### Next (Ojaswi) — state at dawn, 26 Dec
 
-- O4 is waiting for sir's answers.
-- Cross-population transfer (`run_cross_population.py`) is written and not yet run.
-- Sir now needs two answers, not four: for each participant, whether the first walk was short-to-long
-  or long-to-short. The data already shows the two records of a participant agree.
+**Nothing in the cycle track is waiting on compute any more**, except the five-model re-run that was
+still going when this was written (below). The remaining work is other people's answers.
+
+Done overnight and pushed:
+
+- both training rules re-run post-fix, so `cycle_combined_summary.csv` finally has a `train_on`
+  column and a single-window row, and the nested tuning exists under both rules;
+- the eight pre-fix `cycle_combined_tuning_*` files deleted, since they are where the 8-of-8 came
+  from;
+- the channel ablation, its paired test, and both now in the letter — the journal's scope rule has an
+  answer it did not have;
+- all eighteen references checked against CrossRef; two more errors found and fixed;
+- `check_letter_numbers.py` grown from 16 figures to 16 table rows, 2 count sentences and 27 prose
+  figures, each mutation-tested.
+
+**Running when this was written:** `run_cycle_combined.py` with LDA and the random forest added, under
+`scored_only` then `measured`. Two things to do when it lands. First, **the existing SVM and HGB rows
+must come back identical** — same seed, same code path — and `check_letter_numbers.py` is the test:
+if it fails, adding the two classifiers broke something rather than revealed something. Second,
+replace the O1b table above with what the run reports and say where LDA and the forest land. Logs at
+`/private/tmp/claude-501/s/252835350111/scratchpad/combined5_scored_only.log` and
+`combined5_measured.log`.
+
+Blocked on other people, in the order that matters:
+
+1. **Mahatva: which real-time run is current** (33.9 ± 4.2 or 35.53 ± 2.27 at 300 ms). The letter
+   quotes the first. This blocks submission.
+2. **Anyone with an IEEE or Overleaf account: the `IEEE_lsens` package.** Every page-budget decision
+   so far is provisional without it.
+3. **Sir: the seven questions below**, of which the amputee side, level and prosthesis type are
+   needed for Table I and the conference paper's status decides one sentence of the Introduction.
+4. **Sir and Ojaswi: the scope decision** — reframe further for Sensors Letters, or move to IEEE
+   Sensors Journal, which has no scope rule of that kind and no page limit.
 
 ## Step 0: before anyone starts (Ojaswi, once)
 
