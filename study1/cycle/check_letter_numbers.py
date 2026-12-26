@@ -56,6 +56,7 @@ COUNTS = (
 H = "cycle_combined_{rule}_summary.csv"
 X = "cycle_cross_population_summary.csv"
 A = "cycle_channel_ablation_paired.csv"
+D = "cycle_direction_probe_transfer.csv"
 
 
 def _rule_file(rule: str) -> str:
@@ -94,6 +95,14 @@ def prose_checks(rule: str) -> tuple:
         (r"\(S3--S6, \$\+([\d.]+)\\pm([\d.]+)\$ points paired\)",
          [(A, ("HGB_tuned", "posterior_4_S3_S4_S5_S6"), "mean_difference"),
           (A, ("HGB_tuned", "posterior_4_S3_S4_S5_S6"), "sd_difference")]),
+        # the direction probe: the two margins, and the count of healthy walks it recovers
+        (r"recovers all (\d+) healthy directions with the participant held out",
+         [(D, ("fmg_only",), "healthy_walks:0")]),
+        (r"median absolute margin falls to ([\d.]+) against ([\d.]+), below the weakest 5\\% of "
+         r"healthy walks for all (\d+)",
+         [(D, ("fmg_only",), "amputee_median_abs_margin:3"),
+          (D, ("fmg_only",), "healthy_median_abs_margin:2"),
+          (D, ("fmg_only",), "amputee_walks:0")]),
         (r"lose \$([\d.]+)\\pm([\d.]+)\$ on seven of the eight \(\$p=([\d.]+)\$\)",
          [(A, ("HGB_tuned", "anterior_3_S1_S2_S8"), "-mean_difference"),
           (A, ("HGB_tuned", "anterior_3_S1_S2_S8"), "sd_difference"),
@@ -103,6 +112,7 @@ def prose_checks(rule: str) -> tuple:
 
 KEY_FIELDS = {
     "cycle_channel_ablation_paired.csv": ("model", "subset"),
+    "cycle_direction_probe_transfer.csv": ("input",),
     "cycle_combined_summary.csv": ("config", "model", "protocol"),
     "cycle_combined_scored_only_summary.csv": ("config", "model", "protocol"),
     "cycle_cross_population_summary.csv": ("hypothesis", "model", "condition", "subject", "side"),
@@ -137,7 +147,8 @@ def check_prose(src: str, rule: str) -> tuple[list[str], int]:
             bad.append(f"prose: {len(found)} matches for {pattern[:48]!r} - "
                        f"reword the pattern or the letter")
             continue
-        said = list(found[0])
+        # findall returns a bare string, not a 1-tuple, when the pattern has a single group
+        said = [found[0]] if isinstance(found[0], str) else list(found[0])
         want = [lookup(*s) for s in sources]
         checked += len(want)
         if said != want:
