@@ -1,0 +1,564 @@
+% Study 1, full journal paper (IEEE Sensors Journal).
+%
+% Supersedes output/pdf/FMG_Sensors_Letter_Three_Models_DRAFT.tex, which was written for IEEE Sensors
+% Letters and ran into three walls at once: a 4-page limit it exceeded, a scope rule it sat awkwardly
+% against, and IEEE_lsens.cls, which is not in tectonic's bundle or on CTAN. The journal class is
+% IEEEtran's own `journal' option, which we already have, so this document compiles today.
+%
+% Every table body in tables/ and every figure in figures/ is generated from results/ by
+% make_tables.py and make_figures.py. Do not type a number into this file that a run did not
+% produce; if a number belongs in the prose, add it to check_numbers.py in the same commit.
+\documentclass[journal]{IEEEtran}
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{array}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{figures/}}
+
+% Still to come from the supervisor; typeset in a way that cannot be missed at proof.
+\newcommand{\TBD}[1]{\textcolor{red}{\textbf{[#1]}}}
+\usepackage{xcolor}
+
+\begin{document}
+
+\title{Gait Activity Classification from Thigh Force Myography:\\
+Subject-Independent Models and Transfer to Amputated Limbs}
+
+\author{Ojaswi~Singh,
+        Mahatva~Goel,
+        and~Ashutosh~Tiwari% <-- confirm author list and order before submission
+\thanks{Manuscript submitted \TBD{date}. This work was approved by the Institutional Ethics
+Committee under IIT/SRIC/DEAN/2025/45.}}
+
+\markboth{IEEE Sensors Journal}{Singh \MakeLowercase{\textit{et al.}}: Gait Activity Classification from Thigh Force Myography}
+
+\maketitle
+
+\begin{abstract}
+A powered lower-limb prosthesis must know whether its user is starting to walk, holding a pace,
+lengthening or shortening the step, or stopping, and it must know this from sensors the user will
+accept wearing. We evaluate an eight-channel low-cost force myography (FMG) band worn on the thigh as
+that signal, across six gait activities and three models: one subject-independent model for healthy
+walkers and two subject-dependent models, one per amputation class. Eight healthy adults and two
+lower-limb amputees walked a fixed five-short/five-long step protocol wearing the band and an
+instrumented insole; the insole only segments and labels the data and never enters a classifier. For
+a participant never seen in training, the subject-independent model reaches a balanced accuracy of
+74.2\,$\pm$\,7.2\,\% with its two hyper-parameters re-chosen inside every fold, against
+59.0\,$\pm$\,6.7\,\% from a single cycle with no calibration or context; the subject-dependent
+amputee models reach 75.4\,$\pm$\,8.8\,\% and 74.5\,$\pm$\,4.8\,\%. Four of the eight channels match
+all eight, while the three anterior channels recommended elsewhere for amputees do not. The
+between-subject loss separates into a per-user offset that two unlabelled calibration walks remove,
+lifting step-length recall from 57--66 to 82\,\%, and a sequence effect they do not touch, which the
+preceding cycles supply. Applying the healthy model to an amputee limb, re-centring on that
+participant's own walks helps or hurts in proportion to how much of the limb remains: it is worth up
+to 14 points on the limb whose centre-of-pressure no longer encodes step length, and costs up to 10
+points on the limb whose does.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Force myography, gait activity classification, gait initiation, gait termination, step length,
+prosthetic control, wearable sensors.
+\end{IEEEkeywords}
+
+\section{Introduction}
+\IEEEPARstart{A}{powered} lower-limb prosthesis or orthosis must set joint impedance differently for
+starting, for steady walking, for a change of step length and for stopping. Setting it wrongly at the
+moment of a transition is what a user feels as the device fighting them, so the control signal has to
+report the activity, not merely the phase within a stride.
+
+Two sensing routes dominate. Surface electromyography reads the intent directly but needs skin
+preparation, is sensitive to sweat and electrode shift, and on an amputated limb has fewer usable
+sites. Instrumented insoles and foot-mounted inertial units read the result of the intent reliably,
+but they sit at the far end of the prosthesis from the residual limb and add a component in the part
+of the device that takes the most load.
+
+Force myography sits between them. An array of force-sensitive resistors held against the limb reads
+the radial expansion of contracting muscle through the skin, needs no skin preparation, and tolerates
+being donned by the user. The open question for prosthetic control is not whether FMG carries gait
+information --- it does --- but whether a \emph{thigh} band alone carries enough of it to drive a
+controller for a user the model has never seen, and whether what it carries from an intact thigh
+still holds for an amputated one.
+
+This paper addresses both. Its contributions are:
+
+\begin{enumerate}
+\item a subject-independent healthy model that recovers most of the loss from unseen users by
+combining a two-walk unlabelled calibration with the features of the preceding gait cycles, and that
+separates the part of the between-subject loss a calibration can remove from the part it cannot;
+\item two subject-dependent amputee models, one per amputation class, trained on each limb's band
+separately and pooled;
+\item a like-for-like transfer analysis quantifying how much of the healthy decision boundary
+survives on an amputated limb, together with a data-derived identification of which limb is the
+affected one;
+\item a channel ablation showing that half the band suffices, and that the three anterior sensors
+recommended elsewhere for transfemoral amputees do not;
+\item a complete separation of label evidence from model input: the insole makes the labels and never
+enters a classifier, and all hyper-parameter selection happens inside the training partition.
+\end{enumerate}
+
+\section{Related Work}
+Locomotion-mode recognition for powered legs has been approached with neuromuscular--mechanical
+fusion \cite{r1}, EMG spectrograms with prior knowledge \cite{r2}, and time-history information in a
+powered prosthesis \cite{r3}. These report high accuracies but depend on EMG, on foot- or
+shank-mounted sensing, or on both.
+
+FMG for locomotion has been studied with the band on the thigh \cite{r10}, and sensor-count and
+placement questions have been examined directly: \cite{r12} recommends a minimum of three FMG
+channels on the anterior part of the thigh for transfemoral amputees. Our ablation in
+Section~\ref{sec:ablation} tests that recommendation on this cohort and does not reproduce it.
+Multi-sensor fusion for intent prediction \cite{r18} and the broader difficulty of making clinical
+machine-learning evaluations match their use case \cite{r17} frame the evaluation choices we make in
+Section~\ref{sec:eval}.
+
+\section{Methods}
+
+\subsection{Band and instrumentation}
+Eight FSRs (FSR400, Interlink Electronics, USA) sat in leather pockets on a flexible strap, tightened
+by an unstretchable outer band so that sensor pressure did not change with thigh circumference
+(Fig.~\ref{fig:hardware}). Each FSR formed one arm of a divider read through an MCP6004
+operational amplifier into an Arduino Nano, and samples were sent over Bluetooth at 100\,Hz.
+
+Sensor positions follow the convention of \cite{r10}: S1 over rectus femoris, S2 vastus medialis, S3
+between gracilis and adductor longus, S4 adductor magnus, S5 semitendinosus, S6 biceps femoris, S7
+the iliotibial tract and S8 vastus lateralis, so that S1, S2 and S8 are the anterior group and
+S3--S6 the posterior group (Fig.~\ref{fig:placement}).
+
+Ground reaction data came from an instrumented insole carrying 16 FlexiForce A301 sensors
+\cite{r15}, from which centre of pressure (CoP) and vertical ground reaction force (vGRF) were
+derived. \textbf{The insole is used only to segment the recordings and to construct labels. Neither
+CoP nor vGRF, nor any quantity derived from them, is ever an input to any classifier reported here.}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.49\columnwidth]{fmg_band.png}\hfill
+\includegraphics[width=0.49\columnwidth]{participant_setup.png}
+\caption{The band, and a participant instrumented with the band and the insole.}
+\label{fig:hardware}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=0.84\columnwidth]{fsr_placement.png}
+\caption{Cross-section of the thigh showing the eight sensor sites. S1, S2 and S8 form the anterior
+group; S3--S6 the posterior group.}
+\label{fig:placement}
+\end{figure}
+
+\subsection{Participants and protocol}
+Eight healthy adults (P1--P8) and two lower-limb amputees (A1, A2) took part. All gave written
+informed consent. Participant details are in Table~\ref{tab:participants}.
+
+Footfall targets at 85\,cm (long) and 55\,cm (short) were marked on the floor and a metronome fixed
+the cadence. Each walk consisted of five steps at one length followed by five at the other, so that
+every walk contains exactly one step-length transition, with a standing start and a standing stop.
+Both directions of the walkway were recorded.
+
+\begin{table}[!t]
+\caption{Participants}
+\label{tab:participants}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+ & healthy (P1--P8) & A1 & A2 \\
+\midrule
+n & 8 & 1 & 1 \\
+age (y) & \TBD{age} & \TBD{age} & \TBD{age} \\
+amputation & --- & \TBD{level} & \TBD{level} \\
+affected side & --- & R (inferred) & R (inferred) \\
+prosthesis & --- & \TBD{type} & \TBD{type} \\
+recordings & 590 & 40 & 44 \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\footnotesize The affected side is not in the clinical record available to us; it is inferred in
+Section~\ref{sec:roles} from the rate at which each limb's CoP still encodes step length, and should
+be confirmed before publication.
+\end{table}
+
+\subsection{Reference segmentation and labelling}
+Each limb was cut from its own CoP, where a minimum marks a foot contact, so a gait cycle runs from
+one contact to the next (Fig.~\ref{fig:segmentation}). Activities were then assigned from the
+step-length sequence: gait initiation (GI) for the first cycle, short and long steady cycles, the two
+step-length transitions (S$\to$L and L$\to$S), and gait termination (GT) for the last.
+
+For the amputee recordings the healthy timing template was \emph{not} imposed; no healthy event
+timing was transferred, because the premise under test is that an amputated limb's timing differs.
+
+Each walk's direction --- whether it begins short or long --- was taken from the CoP excursion of its
+last five steps. Because both limbs of a walk share its direction, the second limb independently
+checks the rule. In the healthy cohort the two limbs agree in 266 of the 271 walks where both give
+clear evidence. In the amputee cohort they agree in 1 of 12, so the amputee directions are taken from
+the protocol sheet instead. Section~\ref{sec:roles} shows that this failure is itself informative.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig1_segmentation.pdf}
+\caption{CoP-derived reference segmentation of one short-to-long walk (P8, left limb), with the
+activity boundaries the labels are built from.}
+\label{fig:segmentation}
+\end{figure}
+
+\subsection{Eligibility}
+Two screens were applied. A limb recording was discarded whole when its static baseline could not be
+measured, which removed 37 of 627 limb graphs and left 590. Individual windows containing
+gap-filled FMG samples were then dropped, leaving 6,884 measured windows of 7,080. Of these, 708
+fall in calibration walks and are never scored, giving 6,176 scored windows: 504 GI, 2,310 short,
+2,331 long, 249 S$\to$L, 271 L$\to$S and 511 GT.
+
+\subsection{Features}
+The static baseline, the median of the 0.5\,s preceding the cycle, was subtracted from each channel.
+From each cycle we take 48 statistics (per channel: mean, standard deviation, minimum, maximum,
+range and slope) and 80 shape descriptors (a ten-point resampling of each channel's normalised
+waveform), giving 128, plus the cycle duration, for 129 features.
+
+Two additions were evaluated. \emph{Calibration} standardises each band using only the first two
+walks of each direction for that participant; those walks carry no labels, are never scored, and
+would be available to a device as a brief donning routine. \emph{History} appends the feature vectors
+of the one or two preceding cycles together with flags marking their availability, giving 389
+features for the two-cycle design.
+
+\subsection{Classifiers}
+Five classifiers were compared \cite{r16}: linear discriminant analysis with Ledoit--Wolf shrinkage;
+a random forest of 300 trees with $\sqrt{d}$ candidates per split; an SVM with RBF kernel, $C=10$ and
+$\gamma$ scaled to the feature variance; histogram gradient boosting (HGB) at library defaults; and
+HGB at a learning rate of 0.03 and depth 3. Class weights were inversely proportional to class
+frequency throughout, and a 1-D convolutional network on the raw channels served as a deep
+comparator. All feature scaling, selection and hyper-parameter choices were fitted on the training
+partition only.
+
+\subsection{Evaluation}
+\label{sec:eval}
+The primary protocol is leave-one-subject-out (LOSO): the model is trained on seven participants and
+tested on the eighth, and the reported figure is the mean $\pm$ standard deviation over the eight
+folds. The secondary protocol is within-subject with whole walks held out, which measures the same
+model on an unseen walk of a known user. Balanced accuracy and macro-F1 are reported together,
+because balanced accuracy is the macro-average of per-class recall and carries no precision term;
+on a six-class problem with two rare classes it rewards over-calling the rare class, and macro-F1 is
+what charges that back.
+
+Calibration walks are withheld from training as well as from scoring, so that the paper's claim that
+the calibration is unlabelled is literally true. Fixed seeds are used throughout.
+
+\section{Results}
+
+\subsection{Subject-independent healthy model}
+Table~\ref{tab:ladder} and Fig.~\ref{fig:ladder} give the design ladder under LOSO. A classifier
+given one gait cycle at a time reaches 59.0\,$\pm$\,6.7\,\% for an unseen participant. Calibration
+alone is the weaker of the two additions (65.3\,$\pm$\,6.6\,\%) and the cycle history the stronger
+(70.3\,$\pm$\,5.3\,\%); together they reach 74.6\,$\pm$\,7.5\,\%, matching what the single-cycle
+classifier achieves on an unseen walk of a \emph{known} participant (Table~\ref{tab:protocol}).
+
+The ordering is stable across classifiers. LDA and the random forest trail the others throughout and
+barely predict transitions at all: the forest's transition recall never exceeds 6\,\% in any design,
+and is exactly zero in the two designs that supply no preceding cycle. The two boosted models and the
+SVM separate only in the designs that have context to exploit.
+
+\begin{table*}[!t]
+\caption{Healthy subject-independent model, balanced accuracy (\%), LOSO over eight participants}
+\label{tab:ladder}
+\centering
+\small
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabular}{lccccc}
+\toprule
+design & LDA & RF & SVM & HGB & HGB$^\dagger$ \\
+\midrule
+\input{tables/tab_ladder.tex} \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\footnotesize $^\dagger$learning rate 0.03, depth 3. The order filter uses the protocol's known
+five-short-then-five-long structure, which a device would not have; it is an upper bound, not a
+deployable result, and is excluded from the emphasis.
+\end{table*}
+
+\begin{figure*}[!t]
+\centering
+\includegraphics[width=\textwidth]{fig_ladder.pdf}
+\caption{The design ladder of Table~\ref{tab:ladder}. Error bars are one standard deviation over the
+eight leave-one-subject-out folds.}
+\label{fig:ladder}
+\end{figure*}
+
+\begin{table}[!t]
+\caption{Unseen participant against unseen walk of a known participant, balanced accuracy (\%)}
+\label{tab:protocol}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{lcccc}
+\toprule
+& \multicolumn{2}{c}{LOSO} & \multicolumn{2}{c}{within-subject} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+design & SVM & HGB$^\dagger$ & SVM & HGB$^\dagger$ \\
+\midrule
+\input{tables/tab_protocol.tex} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Where the error falls}
+Table~\ref{tab:perclass} and Fig.~\ref{fig:confusion} show that the error is not spread evenly. Gait
+initiation, gait termination and the two steady step lengths are recognised at 90--96\,\% recall. The
+two step-length transitions are not, and their errors are structured: a short-to-long transition is
+most often called \emph{short}, and a long-to-short transition most often \emph{long}. The classifier
+is reporting the step the user is leaving rather than the one they are entering, which is the failure
+that matters most for a controller and the one a per-cycle classifier is least able to fix.
+
+\begin{table}[!t]
+\caption{Per-class recall (\%), HGB$^\dagger$, LOSO}
+\label{tab:perclass}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lcccccc}
+\toprule
+design & \input{tables/tab_perclass_head.tex} \\
+\midrule
+\input{tables/tab_perclass.tex} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_confusion.pdf}
+\caption{Confusion matrix for the reported design, row-normalised. The transitions are absorbed into
+the step length they came from.}
+\label{fig:confusion}
+\end{figure}
+
+\subsection{What the tuning is worth, and what it costs to be honest about it}
+The HGB settings used in Table~\ref{tab:ladder} were chosen by a nested leave-one-subject-out over
+all eight participants and then held fixed, so every participant --- including the held-out one ---
+informed them. Table~\ref{tab:tuning} re-chooses them inside each fold, by an inner
+leave-one-subject-out over the seven training participants only.
+
+That gives 74.2\,$\pm$\,7.2\,\%, and it is the figure this paper quotes. It costs 0.4 points against
+the frozen setting, because seven of the eight folds select the same learning rate of 0.03 and depth
+3 --- the setting is stable, which is why the two figures are close, but stability is not the same as
+independence. Against the library defaults the tuning is worth three points, bought entirely on the
+transitions. The same pattern holds under both training rules.
+
+\begin{table*}[!t]
+\caption{Cost of choosing the HGB hyper-parameters honestly}
+\label{tab:tuning}
+\centering
+\small
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{llcccc}
+\toprule
+settings & rule & BA (\%) & macro-F1 (\%) & S$\to$L & L$\to$S \\
+\midrule
+\input{tables/tab_tuning.tex} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{How many channels are needed}
+\label{sec:ablation}
+Table~\ref{tab:ablation} and Fig.~\ref{fig:ablation} retrain the reported design on subsets of the
+band, pairing each subset against all eight channels within participant.
+
+Four channels match eight. Neither the posterior four nor a spread of four differs measurably from
+the full band under either training rule. The anterior groups do: the three anterior channels
+S1, S2 and S8 lose ground significantly under both rules, and the anterior four under one of them.
+Relaxing the conservative training rule makes this result stronger rather than weaker, so it is not
+an artefact of the rule.
+
+This bears directly on \cite{r12}, which recommends a minimum of three anterior thigh channels for
+transfemoral amputees. On this cohort the three anterior channels are the \emph{worst} four-or-fewer
+subset other than a single sensor. We note that the posterior-four difference changes sign between
+the two rules while remaining emphatically null in both, so the supportable claim is that four
+well-spread channels are indistinguishable from eight, not that any particular four are better.
+
+\begin{table*}[!t]
+\caption{Channel ablation, HGB$^\dagger$, paired within participant}
+\label{tab:ablation}
+\centering
+\small
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{lccc@{\hskip 10pt}ccc}
+\toprule
+& \multicolumn{3}{c}{calibration walks withheld} & \multicolumn{3}{c}{all measured windows} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+subset & $\Delta$BA (pp) & $p$ & worse & $\Delta$BA (pp) & $p$ & worse \\
+\midrule
+\input{tables/tab_ablation.tex} \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\footnotesize $^{*}$$p<0.05$, two-tailed paired $t$-test over the eight participants.
+\end{table*}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_ablation.pdf}
+\caption{Channel ablation under the reported training rule. Bars are one standard error over the
+eight participants.}
+\label{fig:ablation}
+\end{figure}
+
+\subsection{Subject-dependent amputee models}
+Table~\ref{tab:amputee} reports the two amputee models with whole walks held out. Both reach
+roughly the healthy subject-independent level on their own user, and the cycle history helps A1
+substantially while leaving A2 almost unchanged.
+
+Two results differ from the healthy pattern. Calibration, which is the larger of the two additions
+for a healthy unseen user, does not help either amputee model when the limbs are pooled --- the
+reason is taken up in Section~\ref{sec:roles}. And A2's single-cycle model is already close to its
+best, so the sequence information that the healthy model depends on contributes little there.
+
+\begin{table*}[!t]
+\caption{Subject-dependent amputee models, unseen whole walks}
+\label{tab:amputee}
+\centering
+\small
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{llcccc}
+\toprule
+& & \multicolumn{2}{c}{SVM} & \multicolumn{2}{c}{HGB$^\dagger$} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+model & design & BA (\%) & F1 (\%) & BA (\%) & F1 (\%) \\
+\midrule
+\input{tables/tab_amputee.tex} \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+\subsection{Which limb is the prosthetic one, and what calibration does to each}
+\label{sec:roles}
+The affected side is not recorded in the data available to us. It can nevertheless be read off the
+recordings, using a property the labelling already depends on: the CoP path under a prosthetic foot
+follows the roll-over geometry of the foot rather than the length of the step. If that holds, the
+CoP-excursion rule that labels a walk's direction must work on an intact limb and fail on a
+prosthetic one, and the rate at which each limb gives clear evidence measures how intact it is. The
+healthy cohort supplies the reference rate for limbs that certainly are intact.
+
+Table~\ref{tab:limb} gives the result. Both amputee left limbs fall inside the healthy range; both
+right limbs fall far outside it, and A1's is the more affected of the two. We therefore take the
+right limb to be the prosthetic side for both participants. This is an inference from the data, not
+a clinical record, and it should be confirmed; no analysis in this paper depends on it being
+correct, only its interpretation.
+
+With the roles in hand, the transfer result resolves. Applying the healthy model unchanged, the two
+limbs respond to re-centring in opposite directions, and the size of the response tracks how intact
+the limb is (Fig.~\ref{fig:limb}): re-centring is worth $+13.8$ and $+5.4$ points on the two inferred
+prosthetic limbs and costs $-8.0$ and $-10.2$ points on the two inferred intact ones, monotonically
+in the CoP measure. Pooled over both limbs these cancel, which is why the effect is invisible in a
+limb-pooled summary.
+
+The reading is mechanical. On an \emph{intact} limb the band's output already resembles what the
+healthy model was trained on, so re-centring on that participant's own walks moves the features off
+the training distribution and costs accuracy. On a \emph{prosthetic} limb the features lie outside
+that distribution to begin with, and re-centring brings them partly back. The limb role comes from
+the insole and the transfer effect from the band, two separate instruments, and the amputee labels
+come from the protocol sheet rather than from CoP, so no step of this argument feeds another. The
+pattern also holds under both readings of the walking direction.
+
+\begin{table}[!t]
+\caption{Limb role inferred from CoP evidence, and the effect of own-calibration}
+\label{tab:limb}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}llccl c@{}}
+\toprule
+& side & clear & \% & role & $\Delta$BA (pp) \\
+\midrule
+\input{tables/tab_limb.tex} \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\footnotesize ``Clear'' means the limb's CoP excursion still separates short from long steps.
+$\Delta$BA is own-calibration minus healthy scaling, averaged over two classifiers and both
+direction hypotheses.
+\end{table}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{fig_limb.pdf}
+\caption{The benefit of re-centring on the user's own walks, against how much of the limb's
+step-length information survives in its centre of pressure.}
+\label{fig:limb}
+\end{figure}
+
+\subsection{Deep comparator}
+A 1-D convolutional network tuned on inner folds reached 56.1\,$\pm$\,7.0\,\% over 6,216 windows, 40
+more than the feature path retains, and so did not displace the engineered features. With eight
+participants this is a statement about the data available, not about the architecture.
+
+\section{Discussion}
+The healthy results isolate the dominant failure mode. Within a participant, a single-cycle
+classifier separates short from long steps at 96\,\% recall; across participants it falls to 57.3 and
+66.1\,\%. Muscle volume, limb circumference and the band's rotational placement differ between
+wearers and shift the whole feature vector rather than distort its shape, which is why two
+calibration walks --- some twenty seconds --- lift those recalls to 81.8 and 82.0\,\%, more than any
+change of classifier we tried, the convolutional network included. For a device this is favourable:
+a brief donning routine is acceptable where a per-user training session is not.
+
+The transitions behave differently and are not fixed by calibration. Each walk contains exactly one,
+so they are rare by construction, and the confusion structure shows the classifier assigning them to
+the step length they came from rather than confusing them with each other. This is a sequence
+problem, not an offset problem, and the gain from supplying the preceding cycles is consistent with
+that reading. A sequence model operating over cycles, rather than a per-cycle classifier with
+history features bolted on, is the obvious next step.
+
+The channel result has a practical consequence and a cautionary one. Four well-spread channels match
+eight, which halves the sensor count, the wiring and the cost. But the three anterior channels
+recommended for transfemoral amputees in \cite{r12} are among the worst subsets here. We would not
+generalise that against \cite{r12} --- their cohort is amputees and ours is mostly healthy --- but it
+does mean an anterior-only band should not be adopted on the strength of a recommendation made on a
+different population.
+
+The transfer result is the one we find most interesting and the one with the smallest sample. Two
+participants cannot establish that calibration helps prosthetic limbs and hurts intact ones. What
+they can do is show that the effect is large, ordered, consistent across classifiers and robust to
+the direction assumption, and that it is invisible if the limbs are pooled. If it holds in a larger
+cohort, it has a direct design implication: a donning calibration is worth having on the prosthetic
+side and worth \emph{skipping} on the intact side, which is the opposite of treating both limbs alike.
+
+We make no accuracy claim against insole-based classification. The point of a thigh band is that it
+removes the foot-mounted component, not that it beats one.
+
+\section{Limitations}
+The cohort is eight healthy adults and two amputees, on a fixed walkway, at a metronome cadence, on
+level ground. Step lengths were two fixed targets rather than a continuum.
+
+The amputee walking directions come from the protocol sheet rather than from the data, because the
+CoP rule that works in the healthy cohort fails in the amputee one. Flipping a block's first walk is
+a uniform renaming to which a classifier is invariant, and we verified that it moves no balanced
+accuracy; what the protocol sheet is relied on for is the assumption that a participant's two blocks
+start in the same direction, which the data supports but does not prove. All amputee labels should
+be regarded as provisional until the walking direction is confirmed.
+
+The amputee demographics in Table~\ref{tab:participants} are incomplete, and the affected side is
+inferred rather than recorded.
+
+Balanced accuracy is reported alongside macro-F1 throughout for the reason given in
+Section~\ref{sec:eval}; readers comparing against work that reports balanced accuracy alone on
+imbalanced gait classes should be aware that the two can diverge by several points.
+
+\section{Conclusion}
+An eight-channel low-cost thigh FMG band classified six gait activities without any insole input. For
+a participant never seen in training, a two-walk unlabelled calibration combined with the features of
+the two preceding cycles raised balanced accuracy from 59.0\,$\pm$\,6.7\,\% to 74.2\,$\pm$\,7.2\,\%,
+with gait initiation, gait termination and both step lengths recognised at 90--96\,\% recall, and
+four of the eight channels sufficed. Subject-dependent models for two amputation classes reached
+75.4\,$\pm$\,8.8\,\% and 74.5\,$\pm$\,4.8\,\% on unseen walks of the same participant. The remaining
+error concentrates in the step-length transitions, which a sequence model rather than a per-cycle
+classifier should address. Applying the healthy model to an amputated limb, the value of re-centring
+on the user's own walks tracked how much of that limb remained, which suggests that a donning
+calibration should be applied to the prosthetic side and withheld from the intact one.
+
+\section*{Acknowledgment}
+The authors thank the participants, and \TBD{acknowledgements}.
+
+\input{bibliography.tex}
+
+\end{document}

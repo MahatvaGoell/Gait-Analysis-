@@ -1,0 +1,7 @@
+population,subject,side,limb_recordings,clear_cop_evidence,percent_clear,inferred_role
+healthy,all 8,L,329,328,99.7,intact (known)
+healthy,all 8,R,298,274,91.9,intact (known)
+amputee,Sub01_A,L,20,19,95.0,intact (inferred)
+amputee,Sub01_A,R,20,1,5.0,"prosthetic (inferred, 90.0 pp below the other limb)"
+amputee,Sub02_A,L,22,21,95.5,intact (inferred)
+amputee,Sub02_A,R,22,12,54.5,"prosthetic (inferred, 41.0 pp below the other limb)"

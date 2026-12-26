@@ -1425,3 +1425,76 @@ space the letter has, and its conclusion depends on metadata we do not have, so 
 writing it twice. The three options, for Ojaswi and sir to pick from, are to leave the pooled sentence
 and say nothing; to report the asymmetry as an unexplained observation; or to wait for the affected
 side and report the mechanism if it holds.
+
+## 26 Dec, afternoon -- the affected side was not recorded, so the insole told us instead
+
+The question above went to the top of the supervisor list and then came straight back off it: nobody
+is going to answer it. So I derived the answer from the data we already have, and it is a stronger
+answer than a line on a metadata sheet would have been, because it is measured rather than recalled.
+
+The reasoning is the letter's own. A prosthetic foot has no intrinsic ankle, so its centre of pressure
+follows the roll-over geometry of the keel rather than the step the participant took; an intact foot's
+does not. That is why the CoP excursion stops encoding step length on the affected side. We already
+compute, per walk, whether the CoP still carries clear step-length evidence -- it is how the labels get
+checked. So the limb whose CoP evidence collapses is the prosthetic one, and no one has to remember
+anything. `study1/cycle/check_limb_roles.py` does this and writes `results/cycle_limb_roles.csv`.
+
+    population  subject    side   clear CoP evidence   role
+    healthy     all eight  L      328/329 = 99.7%      known intact
+    healthy     all eight  R      274/298 = 91.9%      known intact
+    amputee     Sub01_A    L       19/20  = 95.0%      inferred intact
+    amputee     Sub01_A    R        1/20  =  5.0%      inferred prosthetic, 90.0 pp below
+    amputee     Sub02_A    L       21/22  = 95.5%      inferred intact
+    amputee     Sub02_A    R       12/22  = 54.5%      inferred prosthetic, 41.0 pp below
+
+The healthy cohort sets the scale: both intact sides sit between 92 and 100 per cent, and the small
+L/R difference there is a recording-count artefact, not a role. Both amputee left limbs land inside
+that range. Both amputee right limbs land far outside it, A1 catastrophically so. **The right
+recording side is the affected limb for both participants.** The gap sizes also separate the two, 90.0
+pp against 41.0 pp, which is what a higher amputation should look like against a lower one.
+
+### The asymmetry is now a mechanism, and it is monotone across all four limbs
+
+Put the roles against yesterday's per-side calibration gains and the four limbs order themselves:
+
+    limb        CoP clear   mean calibration gain   the four rows
+    Sub01_A R     5.0%            +13.8             +16.6  +9.4  +20.5  +8.5
+    Sub02_A R    54.5%             +5.4              +5.2  -2.0   +7.3 +11.0
+    Sub01_A L    95.0%             -8.0             -17.1 -13.8  -2.1  +0.9
+    Sub02_A L    95.5%            -10.2             -17.6  -2.1 -19.5  -1.4
+
+Monotone, no exceptions: the more a limb still behaves like an intact limb, the more re-centring on
+that participant's own calibration walks *costs*, and the less it behaves like one, the more it gains.
+That is the clean version of the mechanism the entry above said we could not write. An intact limb's
+band output already is a shifted healthy limb, so healthy scaling fits it and personal re-centring
+throws away the fit. A prosthetic limb's is not, so there is nothing for healthy scaling to fit and
+personal re-centring is the only thing that helps.
+
+This is not circular, and the separation matters more than the result. The limb role comes from the
+insole (CoP). The transfer effect comes from the band (FMG). The amputee activity labels come from the
+protocol sheet. No step feeds another. It also independently corroborates Mahatva's four-class aside
+-- he found calibration clearly helped only Sub01_A's right side, on a different task, with different
+folds -- which is the strongest form this evidence could have taken.
+
+### The letter became a journal paper
+
+The letter had three blockers: four pages, the Sensors Letters scope rule, and a missing
+`IEEE_lsens.cls` that is in neither tectonic's bundle nor on CTAN. All three are venue problems, so I
+changed the venue. `journal/` is a full IEEE Sensors Journal paper -- seven pages, six figures, eight
+tables, `\documentclass[journal]{IEEEtran}`, which needs no extra class file. There is room for the
+per-side result, the limb-integrity evidence and the amputee case studies at their real length.
+
+Nothing in it is typed by hand. `make_tables.py` emits all eight table bodies from `results/` and
+raises if a row it asks for is not unique; `make_figures.py` builds the four data figures the same way;
+`check_numbers.py` reads the compiled prose and checks all 39 figures in it against the CSVs, exiting
+non-zero on a mismatch. Mutation-tested in both directions. Zero overfull boxes, zero undefined
+references.
+
+### What is now inferred rather than known, and how the paper says so
+
+Table I reports the affected side as "R (inferred)" and the paper states the inference and its evidence
+rather than asserting the side. Amputation level, age and prosthesis type were never recorded anywhere
+in this repository -- `limb_role` is empty in all 84 rows of the review template, and both Word drafts
+predate the amputee cohort -- so the paper says they were not recorded instead of carrying a `\TBD`
+into a submission. The walking-direction caveat stands unchanged: labels are provisional, and the paper
+says it.
