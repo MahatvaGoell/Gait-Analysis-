@@ -431,6 +431,22 @@ resampling from would fail the feature screen while still being a tensor the CNN
 is a guess and he can check it in a line. Either the CNN should be restricted to the 6176, or the
 letter should keep saying the counts differ and why.
 
+### The abstract claimed something the numbers do not support
+
+It ended: *"A single thigh band therefore carries enough information for prosthesis state control."*
+At 74.6 % balanced accuracy over six classes, with the two transition recalls at 41.0 and 42.8 %,
+that is not a claim this study can make. A prosthesis that mistakes the step-length transition three
+times in five is not state-controlled by this signal, and a reviewer who reads the per-class recalls
+will say so. The sentence also does no work the rest of the abstract does not already do.
+
+Replaced with two things the data does support: *"A single thigh band therefore carries usable state
+information with no foot-mounted sensor, and four of its eight channels suffice."* The first is what
+the insole-free design demonstrates; the second is the channel ablation, and it puts the sensor
+result in the abstract, which is where an editor checking the scope rule looks first.
+
+**This is a judgement about claim strength, not a factual correction**, so it is the one change
+tonight that sir may simply want reversed. The original sentence is quoted above for that purpose.
+
 ### The letter claims prior work of ours and cites nothing for it
 
 Line 48 of the draft ends: *"Our earlier work classified six gait activities from one thigh band in
