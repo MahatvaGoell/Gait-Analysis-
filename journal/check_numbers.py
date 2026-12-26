@@ -19,12 +19,20 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 TEX = Path(__file__).resolve().parent / "main.tex"
+SHORT = Path(__file__).resolve().parent / "short.tex"
+# short.tex is an abridgement of main.tex for the supervisor. It shares the generated tables and
+# figures and repeats many of the same sentences, so the same patterns apply -- but it does not
+# contain all of them, so a pattern that finds nothing there is an omission, not an error. A wrong
+# number is still an error. MIN_SHORT guards the obvious failure mode of that leniency: a reworded
+# short.tex that quietly matches nothing at all and passes by checking zero figures.
+MIN_SHORT = 20
 
 H = "cycle_combined_scored_only_summary.csv"
 T = "cycle_combined_tuning_scored_only_summary.csv"
 A = "cycle_amputee_summary.csv"
 L = "cycle_limb_agreement.csv"
 R = "cycle_limb_roles.csv"
+AB = "cycle_channel_ablation_scored_only_paired.csv"
 D = "deep_tuned_cycle_loso_summary.csv"
 O = "cycle_band_orientation_summary.csv"
 OL = "cycle_band_orientation_loso.csv"
@@ -37,6 +45,7 @@ KEYS = {
     A: ("hypothesis", "subject", "record", "side", "config", "model"),
     L: ("population",),
     R: ("population", "subject", "side"),
+    AB: ("model", "subset"),
     O: ("statistic",),
     OL: ("design", "channels"),
     G: ("reference", "subject", "side"),
@@ -112,6 +121,17 @@ CHECKS = [
      [(G, (POOL, "Sub02_A", "L"), "calibration_gain:+1"), (G, (SIDE, "Sub02_A", "L"), "calibration_gain:+1")]),
 ]
 
+# Checks for sentences that exist only in short.tex, which states the limb-role evidence as numbers
+# where main.tex states it as a range and puts the numbers in Table V.
+SHORT_CHECKS = [
+    (r"left limbs fall inside that range, at ([\d.]+) and ([\d.]+)\\,\\%; both right limbs far outside it, at ([\d.]+) and ([\d.]+)\\,\\%",
+     [(R, ("amputee", "Sub01_A", "L"), "percent_clear"), (R, ("amputee", "Sub02_A", "L"), "percent_clear"),
+      (R, ("amputee", "Sub01_A", "R"), "percent_clear"), (R, ("amputee", "Sub02_A", "R"), "percent_clear")]),
+    (r"anterior channels S1, S2 and S8 lose \$([+-][\d.]+)\$\\,pp \(\$p=([\d.]+)\$",
+     [(AB, ("HGB_tuned", "anterior_3_S1_S2_S8"), "mean_difference:+2"),
+      (AB, ("HGB_tuned", "anterior_3_S1_S2_S8"), "p_two_tailed:4")]),
+]
+
 # Integer counts that must match a confusion matrix's row sums.
 COUNTS = [
     (r"giving 6,176 scored windows: (\d+) GI, ([\d,]+) short, ([\d,]+) long, (\d+) S\$\\to\$L, (\d+) L\$\\to\$S and (\d+) GT",
@@ -138,23 +158,39 @@ def look(name: str, key: tuple, field: str) -> str:
     return f"{float(t[key][field]):{sign}.{places}f}"
 
 
-def main() -> int:
+def scan(path: Path, require_match: bool) -> tuple[int, int]:
+    """Check every pattern against one document. Returns (figures checked, failures)."""
     # Collapse whitespace first: the source is hard-wrapped, so a figure and its
     # neighbouring words are routinely split across lines.
-    src = re.sub(r"\s+", " ", TEX.read_text())
+    src = re.sub(r"\s+", " ", path.read_text())
     bad = checked = 0
-    for pattern, want in CHECKS:
+    for pattern, want in CHECKS + ([] if require_match else SHORT_CHECKS):
         hits = re.findall(pattern, src)
         if not hits:
-            print(f"NO MATCH  {pattern[:62]}... -- reword the pattern or the paper")
-            bad += 1
+            if require_match:
+                print(f"NO MATCH  {path.name}: {pattern[:56]}... -- reword the pattern or the paper")
+                bad += 1
             continue
         got = hits[0] if isinstance(hits[0], tuple) else (hits[0],)
         exp = [look(*w) for w in want]
         checked += len(exp)
         if list(got) != exp:
-            print(f"MISMATCH  paper says {list(got)}, the files give {exp}")
+            print(f"MISMATCH  {path.name} says {list(got)}, the files give {exp}")
             bad += 1
+    return checked, bad
+
+
+def main() -> int:
+    checked, bad = scan(TEX, require_match=True)
+    if SHORT.exists():
+        n, b = scan(SHORT, require_match=False)
+        if n < MIN_SHORT:
+            print(f"TOO FEW   {SHORT.name}: only {n} figures matched, expected at least {MIN_SHORT}")
+            b += 1
+        print(f"{n} prose figures checked in {SHORT.name}")
+        checked += n
+        bad += b
+    src = re.sub(r"\s+", " ", TEX.read_text())
     for pattern, conf in COUNTS:
         hits = re.findall(pattern, src)
         if not hits:
@@ -169,7 +205,8 @@ def main() -> int:
         if got != sums:
             print(f"MISMATCH  paper counts {got}, the confusion matrix gives {sums}")
             bad += 1
-    print(f"\n{checked} prose figures checked, {bad} unmatched, in {TEX.name}")
+    where = f"{TEX.name} and {SHORT.name}" if SHORT.exists() else TEX.name
+    print(f"\n{checked} prose figures checked, {bad} unmatched, in {where}")
     return 1 if bad else 0
 
 
