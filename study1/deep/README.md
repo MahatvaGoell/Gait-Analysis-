@@ -265,7 +265,13 @@ paired walk interval of 8.79 to 25.67 points. The other three side intervals
 include zero. Run
 `python -m study1.deep.tune_amputee_four_class` to compare personalized HGB
 with CatBoost and inner-selected transition weights using only training
-walks for selection. Both scripts write their own result CSVs.
+walks for selection. On the same held-out walks, optimizing balanced
+accuracy lifted Sub01_A to 76.71% and Sub02_A to 80.71%, with substantially
+more false transition calls. The alarm-guarded results were 72.92% with
+eight false calls for Sub01_A, and 76.55% with eight for Sub02_A. The
+original HGB had eight and six false calls, respectively. Neither policy
+establishes reliable transition detection. Both scripts write their own
+result CSVs, including the scores by recording side.
 
 ### Completed CNN input comparison
 
