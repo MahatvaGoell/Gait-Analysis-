@@ -591,9 +591,26 @@ four on the reported data. **Fix by running them, not by rewording.** Add `Linea
 and re-run under both rules. LDA costs nothing and the forest is cheap next to the SVM; the sweep
 should grow by perhaps a third.
 
-Not done tonight only because `run_cycle_combined.py` is mid-run with `--train-on measured` and
-`run_combined_tuning.py` is queued behind it taking its features and scoring from the same module. Do
-it when that chain finishes.
+**Added, and the first attempt silently did nothing (26 Dec).** The two estimators went into
+`MODELS` and the run finished with exit 0 under both rules, wrote both summaries, and produced no LDA
+or RF rows at all — because the loop twenty lines below hardcoded
+`for model_name in ("SVM", "HGB", "HGB_tuned")` and never read the dict. I had checked that all five
+estimators build and not that anything used them, which is the same mistake in kind as the ones this
+document spent the night cataloguing: a check on the thing that was easy to check. The loop now
+iterates `MODELS` and both rules are re-running.
+
+The one thing that went right about it: `check_letter_numbers.py` passed on the regenerated
+summaries, so the SVM and HGB rows came back identical under both rules. That was the point of
+running it as a regression test, and it means the wasted hour cost nothing but the hour.
+
+**One estimator difference to declare.** `run_cycle.py`'s forest, which produced the four-classifier
+numbers in `cycle_summary.csv` back in October, uses `class_weight="balanced_subsample"`; the one
+added here uses `"balanced"`. They are different estimators — `balanced_subsample` recomputes the
+weights inside each bootstrap sample. The letter's Methods says "class weights were inversely
+proportional to class frequency", which is `balanced` exactly and `balanced_subsample` only
+approximately, so the new run is the one that matches the text. Anyone comparing the new RF rows
+with the October file should know they are not the same model. `max_features="sqrt"` is stated
+explicitly here and is the library default there, so that part matches.
 
 While reading that script: its docstring records that **O3's original finding was seven of eight
 folds**, not eight. The 8-of-8 came later, from O1c's bare-estimator re-run. With the scaler matched it
