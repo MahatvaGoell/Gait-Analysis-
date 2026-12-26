@@ -49,6 +49,83 @@ COUNTS = (
 )
 
 
+# Per-class recalls the prose quotes. Each entry is a sentence fragment with the figures replaced by
+# a lookup: (file, row key, field). The row key matches on the columns named in KEY_FIELDS of that
+# file. These are the figures that have gone wrong most often, because unlike the tables nothing was
+# comparing them with anything.
+H = "cycle_combined_{rule}_summary.csv"
+X = "cycle_cross_population_summary.csv"
+
+
+def _rule_file(rule: str) -> str:
+    return "cycle_combined_summary.csv" if rule == "measured" else H.format(rule=rule)
+
+
+def prose_checks(rule: str) -> tuple:
+    h = _rule_file(rule)
+    one = ("one cycle", "HGB_tuned", "LOSO")
+    cal = ("+calibration", "HGB_tuned", "LOSO")
+    his = ("+calibration+history", "HGB_tuned", "LOSO")
+    return (
+        # the calibration/history split, stated in the Abstract and argued in the Discussion
+        (r"lift step-length recall from ([\d.]+) and ([\d.]+) to ([\d.]+) and ([\d.]+)\\,\\%",
+         [(h, one, "recall_short"), (h, one, "recall_long"),
+          (h, cal, "recall_short"), (h, cal, "recall_long")]),
+        (r"lifts the two transition recalls from ([\d.]+) and ([\d.]+)\\,\\% only to ([\d.]+) and "
+         r"([\d.]+)\\,\\%, whereas adding the cycle history takes them to ([\d.]+) and ([\d.]+)",
+         [(h, one, "recall_short_to_long"), (h, one, "recall_long_to_short"),
+          (h, cal, "recall_short_to_long"), (h, cal, "recall_long_to_short"),
+          (h, his, "recall_short_to_long"), (h, his, "recall_long_to_short")]),
+        # cross-population transfer
+        (r"reaches ([\d.]+) and ([\d.]+)\\,\\% BA on A1 and A2 \(HGB; SVM ([\d.]+) and ([\d.]+)\\,\\%\)",
+         [(X, ("aligned", "HGB_tuned", "healthy scaling", "Sub01_A", "both"), "balanced_accuracy"),
+          (X, ("aligned", "HGB_tuned", "healthy scaling", "Sub02_A", "both"), "balanced_accuracy"),
+          (X, ("aligned", "SVM", "healthy scaling", "Sub01_A", "both"), "balanced_accuracy"),
+          (X, ("aligned", "SVM", "healthy scaling", "Sub02_A", "both"), "balanced_accuracy")]),
+        (r"gait initiation, at ([\d.]+) and ([\d.]+)\\,\\% recall",
+         [(X, ("aligned", "HGB_tuned", "healthy scaling", "Sub01_A", "both"), "recall_GI"),
+          (X, ("aligned", "HGB_tuned", "healthy scaling", "Sub02_A", "both"), "recall_GI")]),
+        (r"Gait termination does not \(([\d.]+) and ([\d.]+)\\,\\%\)",
+         [(X, ("aligned", "HGB_tuned", "healthy scaling", "Sub01_A", "both"), "recall_GT"),
+          (X, ("aligned", "HGB_tuned", "healthy scaling", "Sub02_A", "both"), "recall_GT")]),
+    )
+
+
+KEY_FIELDS = {
+    "cycle_combined_summary.csv": ("config", "model", "protocol"),
+    "cycle_combined_scored_only_summary.csv": ("config", "model", "protocol"),
+    "cycle_cross_population_summary.csv": ("hypothesis", "model", "condition", "subject", "side"),
+}
+
+
+def lookup(name: str, key: tuple, field: str) -> str:
+    path = RESULTS / name
+    if not path.exists():
+        sys.exit(f"{path} not found; run the script that writes it first")
+    fields = KEY_FIELDS[name]
+    for r in csv.DictReader(path.open()):
+        if tuple(r[f] for f in fields) == key:
+            return f'{float(r[field]):.1f}'
+    sys.exit(f"{name}: no row {key}")
+
+
+def check_prose(src: str, rule: str) -> tuple[list[str], int]:
+    bad, checked = [], 0
+    for pattern, sources in prose_checks(rule):
+        found = re.findall(pattern, src)
+        if len(found) != 1:
+            bad.append(f"prose: {len(found)} matches for {pattern[:48]!r} - "
+                       f"reword the pattern or the letter")
+            continue
+        said = list(found[0])
+        want = [lookup(*s) for s in sources]
+        checked += len(want)
+        if said != want:
+            bad.append(f"prose: letter says {said}, the files give {want} "
+                       f"(for {pattern[:48]!r})")
+    return bad, checked
+
+
 def true_counts(names: list[str]) -> list[int]:
     """Row sums of the given confusion matrices, added together."""
     total = [0] * 6
@@ -143,9 +220,13 @@ if __name__ == "__main__":
     print(f"Methods counts: {n_counts} sentences against the confusion matrices")
     problems += count_problems
 
+    prose_problems, n_prose = check_prose(src, args.rule)
+    print(f"Prose recalls:  {n_prose} figures against the summaries")
+    problems += prose_problems
+
     for p in problems:
         print(p)
-    print(f"\n{checked} rows and {n_counts} count sentences checked, {len(problems)} unmatched, "
-          f"in {args.letter.name} "
+    print(f"\n{checked} table rows, {n_counts} count sentences and {n_prose} prose figures checked, "
+          f"{len(problems)} unmatched, in {args.letter.name} "
           f"against the {args.rule} files")
     sys.exit(1 if problems else 0)
