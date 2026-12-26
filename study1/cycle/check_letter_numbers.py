@@ -69,10 +69,16 @@ def prose_checks(rule: str) -> tuple:
     cal = ("+calibration", "HGB_tuned", "LOSO")
     his = ("+calibration+history", "HGB_tuned", "LOSO")
     return (
+        # The two classifiers the letter names but does not table. Methods promises four; Table II
+        # shows two; this sentence is what makes the promise true, so it is checked like the rest.
+        (r"LDA and the random forest, on the same features and folds, reach ([\d.]+) and ([\d.]+)",
+         [(h, ("+calibration+history", "LDA", "LOSO"), "balanced_accuracy_mean"),
+          (h, ("+calibration+history", "RF", "LOSO"), "balanced_accuracy_mean")]),
         # the calibration/history split, stated in the Abstract and argued in the Discussion
-        (r"lift step-length recall from ([\d.]+) and ([\d.]+) to ([\d.]+) and ([\d.]+)\\,\\%",
-         [(h, one, "recall_short"), (h, one, "recall_long"),
-          (h, cal, "recall_short"), (h, cal, "recall_long")]),
+        (r"across participants it falls to ([\d.]+) and ([\d.]+)\\,\\%",
+         [(h, one, "recall_short"), (h, one, "recall_long")]),
+        (r"lift those recalls to ([\d.]+) and ([\d.]+)\\,\\%",
+         [(h, cal, "recall_short"), (h, cal, "recall_long")]),
         (r"lifts the two transition recalls from ([\d.]+) and ([\d.]+)\\,\\% only to ([\d.]+) and "
          r"([\d.]+)\\,\\%, whereas adding the cycle history takes them to ([\d.]+) and ([\d.]+)",
          [(h, one, "recall_short_to_long"), (h, one, "recall_long_to_short"),
