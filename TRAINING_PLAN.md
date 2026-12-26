@@ -331,6 +331,31 @@ of the list worth distrusting until checked, so here is where that check stands.
 **Fixed:** `r18`'s journal, volume, pages and year; the two claims drawn from it; and the missing
 volume/pages on `r10`, `r12` and `r13`, two of which were also a year out (both are 2021, not 2020).
 
+**All eighteen entries now check out against CrossRef (26 Dec).** `study1/cycle/check_letter_references.py`
+queries CrossRef for each title and prints its volume, issue, pages and year beside the letter's. Two
+more errors fell out and are fixed:
+
+- **`r6`'s year was 2020 and should be 2021.** The DOI is `10.1016/j.measurement.2020.108458`, which
+  is where the 2020 came from, but *Measurement* volume 168 is the January 2021 issue.
+- **`r3`'s title said "transition" where the paper says "transitions".**
+
+The same check independently confirms the volume/pages/year I filled in earlier for `r10`, `r12` and
+`r13` — THMS 48(6) 648--657 (2018), JBHI 25(4) 959--968 (2021), JBHI 25(3) 701--710 (2021).
+
+**The trap in this check, written down so the next person does not fall in it.** CrossRef's `issued`
+date is usually the *online-first* date, not the issue date, and IEEE style cites the issue. Taken at
+face value it would have had me "correct" `r3` to 2015, `r4` to 2013, `r12` and `r13` to 2020 — all
+four wrong. Compare against `published-print`. `r6` was the one case where the letter had the
+online-first year and the issue year was later.
+
+`r16` (scikit-learn) has no CrossRef record, since JMLR is not deposited; its entry is the canonical
+one and needs no check.
+
+**What this does not check, which is the part that actually went wrong.** CrossRef sees metadata, not
+content. `r18`'s entry would have passed a metadata check in the draft where the letter was
+attributing to it a finding the paper does not contain. Only reading the paper catches that, and
+fourteen papers remain unread.
+
 **Not checked, and behind paywalls:** the content claims of the remaining fourteen. Two of them matter
 more than the others because the letter's own hardware description leans on them:
 
@@ -350,6 +375,35 @@ the full circumference. The letter never says why. From the same group, in a jou
 family, it is the obvious question to be asked, and we have the data to answer it: a channel-subset
 ablation on the current cohort would say what our eight buy over three anterior ones. Worth doing if
 there is time, and worth a sentence either way.
+
+### The letter claims prior work of ours and cites nothing for it
+
+Line 48 of the draft ends: *"Our earlier work classified six gait activities from one thigh band in
+healthy walkers but left the subject-independent accuracy low and no amputee data analysed."* There is
+no `\cite` on that sentence, and there is no entry it could point at. Every other factual claim in the
+Introduction carries one.
+
+What it refers to is `paper/main.tex` in this repository — *Classification of Gait Activity Using
+Force Myography*, by Singh, Goel, Singh and Tiwari — whose numbers are the ones at the top of this
+document (SVM, LOSO, BA 57.5 ± 8.1). Nothing in the repository says that paper is published,
+accepted, or even submitted: no DOI, no proceedings, no acceptance note, and its `\documentclass` is
+still `[conference]`.
+
+So the letter is resting a "what was missing before" claim on work a reader cannot look up. There are
+three ways out and they are not equivalent:
+
+1. **It is published or in press** → cite it, and the sentence is fine as written.
+2. **It is submitted but not accepted** → IEEE allows a "submitted for publication" entry, but a
+   reviewer may read the letter as salami-slicing one study into two, so the relationship between the
+   two papers has to be stated plainly rather than implied by "earlier work".
+3. **It is neither** → the sentence has to go. The 59.0 % single-cycle row in Table I already carries
+   the same information *from this letter's own run*, so nothing is lost by deleting the sentence and
+   letting the table make the point. This is the option that needs no one's permission and is the one
+   to take if the answer does not arrive before submission.
+
+**This is a question for sir and for Ojaswi, not something to guess at**, and it is added to the
+questions list below. Note also that "our earlier work" names the authors to any reviewer who looks,
+so if Sensors Letters reviews double-blind the phrasing is a problem independently of the citation.
 
 ### Queued: LDA and a random forest have never been run on the cohort the letter reports
 
@@ -748,6 +802,12 @@ participant**, and the data answered the rest (see O5c).
    marks, and the cut rule was fitted to reproduce it, so the segmentation has never been checked
    against a human on a trial it was not fitted to. Three boundaries marked on any one other trial
    would turn an assumption into a measurement. Everything in both studies is cut by that rule.
-5. Which recordings hold normal-step walking? Until they are found, the normal-step class is missing.
-6. GI and GT definitions: from standing to the first contact, or including the first step(s)?
-7. Are the band and insole on both sides, and does channel 1–8 equal S1–S8?
+5. **Status of the conference paper (needed before submission):** is *Classification of Gait Activity
+   Using Force Myography* published, in press, submitted, or none of those? The letter's Introduction
+   says "our earlier work classified six gait activities from one thigh band" and cites nothing,
+   because there is nothing in the repository to cite. The answer decides whether that sentence gets
+   a reference, gets rewritten to state the relationship between the two papers, or is deleted — see
+   the section above. Deleting it costs nothing, so this only blocks submission if the answer is yes.
+6. Which recordings hold normal-step walking? Until they are found, the normal-step class is missing.
+7. GI and GT definitions: from standing to the first contact, or including the first step(s)?
+8. Are the band and insole on both sides, and does channel 1–8 equal S1–S8?
