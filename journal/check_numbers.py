@@ -20,6 +20,10 @@ ROOT = Path(__file__).resolve().parents[1]
 RESULTS = ROOT / "results"
 TEX = Path(__file__).resolve().parent / "main.tex"
 SHORT = Path(__file__).resolve().parent / "short.tex"
+# revised.tex is the humanised short paper re-typeset in the IEEEtran layout. Its wording differs
+# from short.tex, so it is scanned with the same leniency: a pattern that finds nothing is an
+# omission, a wrong number is still an error.
+REVISED = Path(__file__).resolve().parent / "revised.tex"
 # short.tex is an abridgement of main.tex for the supervisor. It shares the generated tables and
 # figures and repeats many of the same sentences, so the same patterns apply -- but it does not
 # contain all of them, so a pattern that finds nothing there is an omission, not an error. A wrong
@@ -132,9 +136,67 @@ SHORT_CHECKS = [
       (AB, ("HGB_tuned", "anterior_3_S1_S2_S8"), "p_two_tailed:4")]),
 ]
 
+# Checks for revised.tex, the humanised paper. Its wording differs from both main.tex and
+# short.tex sentence by sentence, so the patterns above find almost nothing in it; these bind the
+# same CSV fields to the humanised phrasing. The point of them is narrow and worth stating: a
+# rewrite that is allowed to touch the prose must not be allowed to touch a number, and the only
+# way to know it did not is to re-derive every figure from the run that produced it.
+REVISED_CHECKS = [
+    (r"the subject-independent model reached ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% balanced accuracy",
+     [(T, ("nested tuned",), "balanced_accuracy_mean"), (T, ("nested tuned",), "balanced_accuracy_sd")]),
+    (r"compared with ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% for a single cycle",
+     [(H, one, "balanced_accuracy_mean"), (H, one, "balanced_accuracy_sd")]),
+    (r"amputee models reached ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% and ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%",
+     [(A, amp1, "balanced_accuracy_mean"), (A, amp1, "balanced_accuracy_sd"),
+      (A, amp2, "balanced_accuracy_mean"), (A, amp2, "balanced_accuracy_sd")]),
+    (r"at a time reached ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% balanced accuracy for an unseen",
+     [(H, one, "balanced_accuracy_mean"), (H, one, "balanced_accuracy_sd")]),
+    (r"Calibration alone reached ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% and cycle history alone reached ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%",
+     [(H, cal, "balanced_accuracy_mean"), (H, cal, "balanced_accuracy_sd"),
+      (H, his, "balanced_accuracy_mean"), (H, his, "balanced_accuracy_sd")]),
+    (r"Together, they reached ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%",
+     [(H, both, "balanced_accuracy_mean"), (H, both, "balanced_accuracy_sd")]),
+    (r"training participants gave ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%, the figure",
+     [(T, ("nested tuned",), "balanced_accuracy_mean"), (T, ("nested tuned",), "balanced_accuracy_sd")]),
+    (r"the two limbs agreed in (\d+) of (\d+) walks",
+     [(L, ("healthy",), "walks_limbs_agree:0"), (L, ("healthy",), "walks_both_limbs_clear:0")]),
+    (r"they agreed in only (\d+) of (\d+) walks",
+     [(L, ("amputee",), "walks_limbs_agree:0"), (L, ("amputee",), "walks_both_limbs_clear:0")]),
+
+    # The ablation. The humanised prose writes the loss as a positive number ("lost 2.90 percentage
+    # points"), so the stored -2.9 is negated before comparison rather than the paper being edited.
+    (r"and S8\) lost ([\d.]+) percentage points \(\$p=([\d.]+)\$\)",
+     [(AB, ("HGB_tuned", "anterior_3_S1_S2_S8"), "mean_difference:-2"),
+      (AB, ("HGB_tuned", "anterior_3_S1_S2_S8"), "p_two_tailed:4")]),
+
+    (r"gave clear evidence in ([\d.]+)\\,\\% and ([\d.]+)\\,\\% of walks, respectively, while the right limbs did so in ([\d.]+)\\,\\% and ([\d.]+)\\,\\%",
+     [(R, ("amputee", "Sub01_A", "L"), "percent_clear"), (R, ("amputee", "Sub02_A", "L"), "percent_clear"),
+      (R, ("amputee", "Sub01_A", "R"), "percent_clear"), (R, ("amputee", "Sub02_A", "R"), "percent_clear")]),
+
+    # The per-limb calibration gains, pooled reference then per-side reference. Same six figures the
+    # main document is held to, read out of the humanised sentences that carry them.
+    (r"improved balanced accuracy by ([\d.]+) and ([\d.]+) percentage points on the two inferred prosthetic limbs and reduced it by ([\d.]+) and ([\d.]+) percentage points",
+     [(G, (POOL, "Sub01_A", "R"), "calibration_gain"), (G, (POOL, "Sub02_A", "R"), "calibration_gain"),
+      (G, (POOL, "Sub01_A", "L"), "calibration_gain:-1"), (G, (POOL, "Sub02_A", "L"), "calibration_gain:-1")]),
+    (r"prosthetic-limb gains were ([\d.]+) and ([\d.]+) percentage points",
+     [(G, (SIDE, "Sub01_A", "R"), "calibration_gain"), (G, (SIDE, "Sub02_A", "R"), "calibration_gain")]),
+    (r"intact limb was \$([+-][\d.]+)\$ points, while A2's shifted from \$([+-][\d.]+)\$ to \$([+-][\d.]+)\$",
+     [(G, (SIDE, "Sub01_A", "L"), "calibration_gain:+1"), (G, (POOL, "Sub02_A", "L"), "calibration_gain:+1"),
+      (G, (SIDE, "Sub02_A", "L"), "calibration_gain:+1")]),
+
+    (r"recall fell to ([\d.]+)\\,\\% and ([\d.]+)\\,\\%", [(H, one, "recall_short"), (H, one, "recall_long")]),
+    (r"increased recall to ([\d.]+)\\,\\% and ([\d.]+)\\,\\%", [(H, cal, "recall_short"), (H, cal, "recall_long")]),
+    (r"improved balanced accuracy from ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% to ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%",
+     [(H, one, "balanced_accuracy_mean"), (H, one, "balanced_accuracy_sd"),
+      (T, ("nested tuned",), "balanced_accuracy_mean"), (T, ("nested tuned",), "balanced_accuracy_sd")]),
+    (r"achieved ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% and ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% balanced accuracy on unseen walks",
+     [(A, amp1, "balanced_accuracy_mean"), (A, amp1, "balanced_accuracy_sd"),
+      (A, amp2, "balanced_accuracy_mean"), (A, amp2, "balanced_accuracy_sd")]),
+]
+
 # Integer counts that must match a confusion matrix's row sums.
 COUNTS = [
-    (r"giving 6,176 scored windows: (\d+) GI, ([\d,]+) short, ([\d,]+) long, (\d+) S\$\\to\$L, (\d+) L\$\\to\$S and (\d+) GT",
+    (r"6,176 scored windows[a-z: ]*(\d+) GI, ([\d,]+) short, ([\d,]+) long, (\d+) S\$\\to\$L, (\d+) L\$\\to\$S and (\d+) GT",
      "cycle_combined_scored_only_plus_calibrationplus_history_HGB_tuned_LOSO_confusion.csv"),
 ]
 
@@ -150,21 +212,24 @@ CACHE: dict[str, dict] = {}
 
 def look(name: str, key: tuple, field: str) -> str:
     field, _, spec = field.partition(":")
+    neg = spec.startswith("-")                      # ":-1" negates: the prose says "reduced it by
+    spec = spec.lstrip("-")                         # 8.0" where the CSV stores -8.0
     sign = "+" if spec.startswith("+") else ""      # ":+1" keeps the leading + the paper writes
     places = int(spec.lstrip("+") or 1)
     t = CACHE.setdefault(name, table(name))
     if key not in t:
         raise SystemExit(f"{name}: no row {key}")
-    return f"{float(t[key][field]):{sign}.{places}f}"
+    value = float(t[key][field])
+    return f"{-value if neg else value:{sign}.{places}f}"
 
 
-def scan(path: Path, require_match: bool) -> tuple[int, int]:
+def scan(path: Path, require_match: bool, extra=()) -> tuple[int, int]:
     """Check every pattern against one document. Returns (figures checked, failures)."""
     # Collapse whitespace first: the source is hard-wrapped, so a figure and its
     # neighbouring words are routinely split across lines.
     src = re.sub(r"\s+", " ", path.read_text())
     bad = checked = 0
-    for pattern, want in CHECKS + ([] if require_match else SHORT_CHECKS):
+    for pattern, want in CHECKS + ([] if require_match else list(extra)):
         hits = re.findall(pattern, src)
         if not hits:
             if require_match:
@@ -182,30 +247,35 @@ def scan(path: Path, require_match: bool) -> tuple[int, int]:
 
 def main() -> int:
     checked, bad = scan(TEX, require_match=True)
-    if SHORT.exists():
-        n, b = scan(SHORT, require_match=False)
+    for doc, extra in ((SHORT, SHORT_CHECKS), (REVISED, REVISED_CHECKS)):
+        if not doc.exists():
+            continue
+        n, b = scan(doc, require_match=False, extra=extra)
         if n < MIN_SHORT:
-            print(f"TOO FEW   {SHORT.name}: only {n} figures matched, expected at least {MIN_SHORT}")
+            print(f"TOO FEW   {doc.name}: only {n} figures matched, expected at least {MIN_SHORT}")
             b += 1
-        print(f"{n} prose figures checked in {SHORT.name}")
+        print(f"{n} prose figures checked in {doc.name}")
         checked += n
         bad += b
-    src = re.sub(r"\s+", " ", TEX.read_text())
-    for pattern, conf in COUNTS:
-        hits = re.findall(pattern, src)
-        if not hits:
-            print(f"NO MATCH  counts pattern -- reword it or the paper")
-            bad += 1
+    for doc in (TEX, REVISED):
+        if not doc.exists():
             continue
-        with (RESULTS / conf).open() as fh:
-            raw = list(csv.reader(fh))
-        sums = [str(int(sum(float(x) for x in r))) for r in raw[1:]]
-        got = [h.replace(",", "") for h in hits[0]]
-        checked += len(sums)
-        if got != sums:
-            print(f"MISMATCH  paper counts {got}, the confusion matrix gives {sums}")
-            bad += 1
-    where = f"{TEX.name} and {SHORT.name}" if SHORT.exists() else TEX.name
+        src = re.sub(r"\s+", " ", doc.read_text())
+        for pattern, conf in COUNTS:
+            hits = re.findall(pattern, src)
+            if not hits:
+                print(f"NO MATCH  {doc.name}: counts pattern -- reword it or the paper")
+                bad += 1
+                continue
+            with (RESULTS / conf).open() as fh:
+                raw = list(csv.reader(fh))
+            sums = [str(int(sum(float(x) for x in r))) for r in raw[1:]]
+            got = [h.replace(",", "") for h in hits[0]]
+            checked += len(sums)
+            if got != sums:
+                print(f"MISMATCH  {doc.name} counts {got}, the confusion matrix gives {sums}")
+                bad += 1
+    where = ", ".join(d.name for d in (TEX, SHORT, REVISED) if d.exists())
     print(f"\n{checked} prose figures checked, {bad} unmatched, in {where}")
     return 1 if bad else 0
 
