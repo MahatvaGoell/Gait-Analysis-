@@ -194,7 +194,66 @@ def fig_confusion() -> None:
     fig.savefig(OUT / "fig_confusion.pdf"); plt.close(fig)
 
 
+# ------------------------------------------------- fig: graphical abstract (IEEE Sensors Letters)
+def fig_graphical_abstract() -> None:
+    """The single summary image IEEE Sensors Letters requires beside the abstract.
+
+    Every number is read from the same CSVs the tables are built from. Three panels, left to right:
+    what is worn, what it has to tell apart, and what that is worth for a participant the model has
+    never seen. The last panel is the paper's headline comparison and nothing else, because a
+    graphical abstract that repeats the whole results section is read as none of it.
+    """
+    import matplotlib.image as mpimg
+
+    tuning = rows("cycle_combined_tuning_scored_only_summary.csv")
+    one = rows("cycle_combined_tuning_scored_only_one_cycle_summary.csv")
+    base = float(pick(one, settings="nested tuned")["balanced_accuracy_mean"])
+    base_sd = float(pick(one, settings="nested tuned")["balanced_accuracy_sd"])
+    best = float(pick(tuning, settings="nested tuned")["balanced_accuracy_mean"])
+    best_sd = float(pick(tuning, settings="nested tuned")["balanced_accuracy_sd"])
+
+    fig = plt.figure(figsize=(WIDE, 2.15))
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.0, 1.1, 1.25],
+                          left=0.015, right=0.985, top=0.88, bottom=0.17, wspace=0.30)
+
+    ax = fig.add_subplot(gs[0, 0])
+    ax.imshow(mpimg.imread(OUT / "fsr_placement.png"))
+    ax.set_axis_off()
+    ax.set_title("eight-channel thigh FMG band", fontsize=7.5)
+
+    ax = fig.add_subplot(gs[0, 1])
+    ax.set_axis_off()
+    ax.set_title("six gait activities", fontsize=7.5)
+    names = ["gait initiation", "short steps", "long steps",
+             "short $\\rightarrow$ long", "long $\\rightarrow$ short", "gait termination"]
+    shades = ["#123b63", "#36618e", "#5f82a6", "#8fa8bf", "#b9c6d4", "#7f8c99"]
+    for i, (name, shade) in enumerate(zip(names, shades)):
+        y = 0.93 - i * 0.142
+        ax.add_patch(plt.Rectangle((0.03, y - 0.048), 0.10, 0.096, transform=ax.transAxes,
+                                   facecolor=shade, lw=0))
+        ax.text(0.19, y, name, transform=ax.transAxes, va="center", fontsize=7.2, color=INK)
+    ax.text(0.03, 0.02, "insole labels only \u2014 never a model input", transform=ax.transAxes,
+            fontsize=6.3, color="#a33", style="italic", va="center")
+
+    ax = fig.add_subplot(gs[0, 2])
+    bars = ax.bar([0, 1], [base, best], 0.52, yerr=[base_sd, best_sd],
+                  color=["#b9c6d4", "#123b63"],
+                  error_kw={"elinewidth": 0.7, "capsize": 2.5, "capthick": 0.7, "ecolor": "#555"})
+    for b, v in zip(bars, (base, best)):
+        ax.text(b.get_x() + b.get_width() / 2, v + 9.5, f"{v:.1f}%", ha="center",
+                fontsize=8, color=INK, fontweight="bold")
+    ax.axhline(100 / 6, ls=":", lw=0.8, color="#a33", zorder=0)
+    ax.text(1.40, 100 / 6 + 2.0, "chance", color="#a33", fontsize=6.4, ha="right")
+    ax.set_xticks([0, 1])
+    ax.set_xticklabels(["one cycle", "+ calib. + history"], fontsize=7.2)
+    ax.set_ylabel("balanced accuracy (%)", fontsize=7.5)
+    ax.set_ylim(0, 100)
+    ax.set_title("unseen participant (LOSO)", fontsize=7.5)
+
+    fig.savefig(OUT / "fig_graphical_abstract.pdf"); plt.close(fig)
+
+
 if __name__ == "__main__":
-    for fn in (fig_ladder, fig_ablation, fig_limb, fig_confusion):
+    for fn in (fig_ladder, fig_ablation, fig_limb, fig_confusion, fig_graphical_abstract):
         fn()
         print("wrote", fn.__name__)
