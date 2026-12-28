@@ -34,6 +34,7 @@ FILES = [
     (HERE / "bibliography_short.tex", "bibliography_short.tex"),
     (HERE / "tables" / "tab_ladder.tex", "tables/tab_ladder.tex"),
     (HERE / "tables" / "tab_amputee.tex", "tables/tab_amputee.tex"),
+    (HERE / "tables" / "tab_stance.tex", "tables/tab_stance.tex"),
     (HERE / "figures" / "fig_confusion.pdf", "figures/fig_confusion.pdf"),
     (HERE / "figures" / "fig_limb.pdf", "figures/fig_limb.pdf"),
     (HERE / "figures" / "fig_graphical_abstract.pdf", "figures/fig_graphical_abstract.pdf"),

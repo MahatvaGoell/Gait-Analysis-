@@ -1,0 +1,17 @@
+window,design,model,scored_windows,lead_mean_s,lead_sd_s,balanced_accuracy_mean,balanced_accuracy_sd,macro_f1_mean,macro_f1_sd,recall_GI,recall_short,recall_long,recall_short_to_long,recall_long_to_short,recall_GT
+full cycle,one cycle,SVM,6176,0.0,0.0,57.1,8.8,52.5,7.8,87.5,55.2,72.7,20.2,19.9,87.1
+full cycle,one cycle,HGB_tuned,6176,0.0,0.0,59.0,6.7,54.6,7.7,94.6,56.6,67.1,27.1,17.2,91.5
+full cycle,+calibration+history,SVM,6176,0.0,0.0,70.8,8.8,72.0,7.6,84.0,82.4,92.5,43.5,39.0,83.5
+full cycle,+calibration+history,HGB_tuned,6176,0.0,0.0,74.6,7.5,74.9,6.6,94.7,89.8,90.5,39.0,42.6,90.7
+stance (CoP peak),one cycle,SVM,6176,0.66,0.157,47.2,4.7,41.8,5.0,85.9,38.2,65.7,19.4,11.4,62.8
+stance (CoP peak),one cycle,HGB_tuned,6176,0.66,0.157,54.1,6.0,49.4,7.4,95.1,55.8,64.0,20.6,11.5,77.6
+stance (CoP peak),+calibration+history,SVM,6176,0.66,0.157,60.8,6.3,61.6,4.8,86.3,75.2,83.3,23.8,31.9,64.6
+stance (CoP peak),+calibration+history,HGB_tuned,6176,0.66,0.157,66.9,7.2,66.2,5.3,93.9,80.2,84.5,35.8,28.1,78.9
+stance (first 60%),one cycle,SVM,6176,0.508,0.127,52.9,7.0,47.2,6.6,89.3,47.7,66.8,24.3,12.8,76.7
+stance (first 60%),one cycle,HGB_tuned,6176,0.508,0.127,57.2,6.8,51.7,7.9,94.4,57.1,64.0,27.3,13.2,87.5
+stance (first 60%),+calibration+history,SVM,6176,0.508,0.127,66.2,9.5,66.9,7.8,83.8,78.8,88.3,35.6,35.3,75.6
+stance (first 60%),+calibration+history,HGB_tuned,6176,0.508,0.127,71.6,6.8,71.3,5.0,92.7,84.2,89.6,40.5,36.0,86.5
+swing (CoP peak),one cycle,SVM,6176,0.0,0.0,44.4,6.7,41.4,6.2,34.6,52.5,60.0,14.9,15.5,89.0
+swing (CoP peak),one cycle,HGB_tuned,6176,0.0,0.0,44.6,3.9,41.7,3.8,37.6,50.5,55.9,21.6,11.3,90.5
+swing (CoP peak),+calibration+history,SVM,6176,0.0,0.0,68.2,6.6,70.9,5.6,84.3,87.7,82.0,37.6,34.0,83.3
+swing (CoP peak),+calibration+history,HGB_tuned,6176,0.0,0.0,72.0,6.7,72.7,5.5,94.9,86.0,78.7,39.8,38.1,94.6

@@ -191,7 +191,38 @@ def tab_limb() -> None:
     write("tab_limb.tex", "\n".join(lines))
 
 
+# ----------------------------------------------------------------- Table: stance vs whole cycle
+def tab_stance() -> None:
+    """Which part of the gait cycle the features should come from (supervisor, 27 December 2026).
+
+    Reported for HGB_tuned, the model the paper reports, on both the single-cycle baseline and the
+    combined design. The lead column is what the question is really about: how long before the
+    cycle ends the feature window closes, and so how much time a controller has left to act.
+    """
+    labels = [("full cycle", "whole cycle"),
+              ("stance (first 60%)", "stance, first 60\\,\\%"),
+              ("stance (CoP peak)", "stance, to CoP peak"),
+              ("swing (CoP peak)", "swing, from CoP peak")]
+    summary = rows("cycle_stance_window.csv")
+    paired = rows("cycle_stance_window_paired.csv")
+    lines = []
+    for key, label in labels:
+        cells = []
+        for design in ("one cycle", "+calibration+history"):
+            r = one(summary, window=key, design=design, model="HGB_tuned")
+            cells.append(ms(r, "balanced_accuracy_mean", "balanced_accuracy_sd"))
+            if key == "full cycle":
+                cells.append("---")
+            else:
+                d = one(paired, window=key, design=design, model="HGB_tuned")
+                star = "$^{*}$" if float(d["permutation_p"]) < 0.05 else ""
+                cells.append(f"{float(d['mean_difference']):+.2f}{star}")
+        lead = float(one(summary, window=key, design="one cycle", model="HGB_tuned")["lead_mean_s"])
+        lines.append(f"{label} & {lead:.2f} & " + " & ".join(cells) + " \\\\")
+    write("tab_stance.tex", "\n".join(lines))
+
+
 if __name__ == "__main__":
     for fn in (tab_ladder, tab_protocol, tab_perclass, tab_tuning, tab_ablation,
-               tab_limb, tab_amputee):
+               tab_limb, tab_amputee, tab_stance):
         fn()

@@ -46,6 +46,8 @@ O = "cycle_band_orientation_summary.csv"
 OL = "cycle_band_orientation_loso.csv"
 G = "cycle_cross_population_sidecheck_gain.csv"
 T1 = "cycle_combined_tuning_scored_only_one_cycle_summary.csv"
+SW = "cycle_stance_window.csv"
+SWP = "cycle_stance_window_paired.csv"
 
 KEYS = {
     H: ("config", "model", "protocol"),
@@ -58,6 +60,8 @@ KEYS = {
     OL: ("design", "channels"),
     G: ("reference", "subject", "side"),
     T1: ("settings",),
+    SW: ("window", "design", "model"),
+    SWP: ("design", "model", "window"),
 }
 
 one = ("one cycle", "HGB_tuned", "LOSO")
@@ -198,6 +202,25 @@ REVISED_CHECKS = [
       (A, amp2, "balanced_accuracy_mean"), (A, amp2, "balanced_accuracy_sd")]),
 ]
 
+# Checks for the stance-window subsection, which exists only in letter.tex. The supervisor asked
+# whether the features come from the whole cycle or only part of it, so every figure in the answer
+# is bound to the run that produced it, including the two that argue against the recommendation.
+SW_ONE = ("one cycle", "HGB_tuned")
+SW_BOTH = ("+calibration+history", "HGB_tuned")
+LETTER_CHECKS = [
+    (r"cost ([\d.]+) percentage points on the combined design and ([\d.]+) on the single cycle",
+     [(SWP, (SW_BOTH[0], SW_BOTH[1], "stance (first 60%)"), "mean_difference:-2"),
+      (SWP, (SW_ONE[0], SW_ONE[1], "stance (first 60%)"), "mean_difference:-2")]),
+    (r"it closed ([\d.]+)\\,s before the cycle ended",
+     [(SW, ("stance (first 60%)",) + SW_ONE, "lead_mean_s:2")]),
+    (r"cost more: ([\d.]+) points on the combined design \(\$p=([\d.]+)\$\)",
+     [(SWP, (SW_BOTH[0], SW_BOTH[1], "stance (CoP peak)"), "mean_difference:-2"),
+      (SWP, (SW_BOTH[0], SW_BOTH[1], "stance (CoP peak)"), "permutation_p:3")]),
+    (r"weakest\s+single-cycle window at ([\d.]+)\\,\\%, ([\d.]+) points below",
+     [(SW, ("swing (CoP peak)",) + SW_ONE, "balanced_accuracy_mean"),
+      (SWP, (SW_ONE[0], SW_ONE[1], "swing (CoP peak)"), "mean_difference:-2")]),
+]
+
 # Integer counts that must match a confusion matrix's row sums.
 COUNTS = [
     (r"6,176 scored windows[a-z: ]*(\d+) GI, ([\d,]+) short, ([\d,]+) long, (\d+) S\$\\to\$L, (\d+) L\$\\to\$S and (\d+) GT",
@@ -251,7 +274,7 @@ def scan(path: Path, require_match: bool, extra=()) -> tuple[int, int]:
 
 def main() -> int:
     checked, bad = scan(TEX, require_match=True)
-    for doc, extra in ((SHORT, SHORT_CHECKS), (REVISED, REVISED_CHECKS), (LETTER, REVISED_CHECKS)):
+    for doc, extra in ((SHORT, SHORT_CHECKS), (REVISED, REVISED_CHECKS), (LETTER, REVISED_CHECKS + LETTER_CHECKS)):
         if not doc.exists():
             continue
         n, b = scan(doc, require_match=False, extra=extra)

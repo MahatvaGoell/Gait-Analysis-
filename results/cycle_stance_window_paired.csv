@@ -1,0 +1,13 @@
+design,model,window,full_cycle_mean,window_mean,mean_difference,sd_difference,subjects_worse,subjects,permutation_p
+one cycle,SVM,stance (CoP peak),57.1,47.2,-9.85,6.11,8,8,0.0078
+one cycle,SVM,stance (first 60%),57.1,52.9,-4.16,3.17,7,8,0.0156
+one cycle,SVM,swing (CoP peak),57.1,44.4,-12.67,4.98,8,8,0.0078
+one cycle,HGB_tuned,stance (CoP peak),59.0,54.1,-4.93,6.38,7,8,0.0781
+one cycle,HGB_tuned,stance (first 60%),59.0,57.2,-1.78,4.1,4,8,0.2812
+one cycle,HGB_tuned,swing (CoP peak),59.0,44.6,-14.45,7.64,8,8,0.0078
++calibration+history,SVM,stance (CoP peak),70.8,60.8,-9.97,4.99,8,8,0.0078
++calibration+history,SVM,stance (first 60%),70.8,66.2,-4.6,3.53,7,8,0.0156
++calibration+history,SVM,swing (CoP peak),70.8,68.2,-2.64,4.98,6,8,0.2031
++calibration+history,HGB_tuned,stance (CoP peak),74.6,66.9,-7.67,8.15,6,8,0.0469
++calibration+history,HGB_tuned,stance (first 60%),74.6,71.6,-2.99,5.78,5,8,0.2422
++calibration+history,HGB_tuned,swing (CoP peak),74.6,72.0,-2.56,3.58,6,8,0.1172

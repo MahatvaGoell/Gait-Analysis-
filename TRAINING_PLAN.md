@@ -1583,3 +1583,74 @@ the abstract no longer asserts a sign for the intact limb, and the discussion an
 recommend withholding calibration from the intact side on the strength of two participants. This is
 the second time in two days that the pooled view and the per-case view of this result disagreed, and
 both times the per-case view was the honest one.
+
+## 28 Dec — the supervisor's four items, and the one that changed the science
+
+Sir sent four things. Three are format and one is a question about the method.
+
+**Sensors Letters format.** `journal/letter.tex`, built on IEEE's own `IEEE_lsens.cls` v1.0, taken
+from the IEEE Template Selector (publication 198, Regular Letter). The class is not on CTAN and is
+not in Overleaf's TeX Live, so it is committed here and ships inside the Overleaf zip; without it
+the project builds nowhere. A Regular Letter allows 4 double-column pages, 5 figures, a 150-word
+abstract carrying no equations, numbered citations or footnotes, and requires a graphical abstract.
+The document meets all of them. The abstract had to come down from 195 words to 147, and the
+sensor-placement figure and the within-subject discussion came out to make room; both remain in
+`main.tex`. That cut is the only prose change made to the humanised text.
+
+**Overleaf.** `journal/make_overleaf_zip.py` writes a self-contained project into
+`journal/overleaf/` and prints a one-click link that builds an Overleaf project from the zip's raw
+GitHub URL. Verified by unzipping into an empty directory and compiling: same 4 pages, no
+unresolved references. The project itself has to be created from Ojaswi's account; nobody else can
+make it for him.
+
+**The reference.** `ieeexplore.ieee.org/document/8429113` is Godiyal, Mondal, Joshi and Joshi 2018,
+*Force myography based novel strategy for locomotion classification*. We already cite it — it is
+`r10`, the paper's `[3]`, and our sensor placement follows its convention. Its abstract says nothing
+about stance-phase windowing and the full text is paywalled here, so which passage sir means is
+still open.
+
+### Whole cycle, stance or swing — `study1/cycle/run_stance_window.py`
+
+The answer to the question as asked: **the paper uses the whole gait cycle**, valley to valley, and
+the recommendation had never been tested. Now it has. Four windows, same features, same folds, same
+seeds, all scored on the same 6,176 windows.
+
+The first run of this script scored 6,238 stance windows against 6,176 full-cycle ones, because the
+measured-sample screen moved with the cut. That made the four windows four different test sets and
+the comparison was not paired. Fixed before anything was reported: `measured` is now judged on the
+whole cycle, which is the strictest of the four screens and therefore their intersection. The
+full-cycle baseline then reproduced all four published numbers exactly — 57.1, 59.0, 70.8, 74.6 —
+which is the check that the reimplementation is the same pipeline.
+
+    HGB_tuned, LOSO           lead (s)   single cycle          calib. + 2 cycles
+    whole cycle                   0.00   59.0            --    74.6            --
+    stance, first 60%             0.51   57.2        -1.78     71.6        -2.99
+    stance, to CoP peak           0.66   54.1        -4.93     66.9        -7.67 *
+    swing, from CoP peak          0.00   44.6       -14.45 *   72.0        -2.56
+
+The prediction written into the docstring before the run was that stance would lose a little, and
+that the bar for adopting it was about two points. It is half right and the useful half is the one
+about *where* you cut.
+
+* **Stance as the first 60% is not separable from the whole cycle** — it costs 2.99 points on the
+  combined design (p=0.24, worse in 5 of 8) and 1.78 on the single cycle (p=0.28, worse in 4 of 8,
+  which is a coin flip) — and it closes 0.51 s before the cycle ends.
+* **Cutting at the CoP peak is too early.** It costs 7.67 points on the combined design (p=0.047).
+  The extra 0.15 s of lead is not worth it.
+* **Sir's own correction is supported by the data.** He first said swing, then corrected to stance.
+  On the single-cycle design stance beats swing by nearly ten points, 54.1 against 44.6.
+
+The prediction in the docstring also guessed that swing would carry the step-length information,
+and on one cycle that is wrong: swing alone is the worst window of the four.
+
+Why this matters is timing rather than accuracy, which is sir's point and it is a good one. A
+whole-cycle feature vector is not finished until the cycle is over, so its classification describes
+a cycle the device has already executed. A stance window closes partway through and leaves time to
+act. The honest reading, with eight participants: the 60% window is *not shown to differ* from the
+whole cycle, which is not the same as shown to match it. On that evidence it is still the better
+choice for a device, because what it gives up cannot be resolved at this sample size and what it
+returns is half a second.
+
+One caveat worth keeping in front of us: the cycle boundary and the CoP peak both come from the
+insole. Segmentation, not model input, so AGENTS.md is satisfied — but a thigh-band-only device
+would have to find those boundaries some other way, and that is not solved here.

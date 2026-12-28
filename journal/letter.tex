@@ -236,6 +236,42 @@ transfemoral amputees. In this cohort, that set performed worst among subsets of
 channels apart from a single sensor. The supported conclusion is that four well-spread channels gave
 comparable performance to all eight.
 
+\subsection{Whole cycle, stance or swing}
+\label{sec:stance}
+The features above come from the whole gait cycle. A whole-cycle vector is not complete until the
+cycle has ended, so its classification describes an event that has already happened, and a
+controller cannot set impedance for a cycle it has finished executing. A window that closes earlier
+leaves time to act. We therefore retrained the reported design on parts of the cycle, scoring the
+same 6,176 windows so that nothing but the window differs (Table~\ref{tab:stance}). The cuts use
+the CoP events the segmentation already relies on; CoP remains absent from every feature vector.
+
+Stance taken as the first 60\,\% of the cycle cost 2.99 percentage points on the combined design
+and 1.78 on the single cycle, neither separable from the whole cycle over eight participants, and
+it closed 0.51\,s before the cycle ended. Cutting at the CoP peak, which closes earlier still, cost more: 7.67 points on the combined design ($p=0.047$). Swing alone was the weakest
+single-cycle window at 44.6\,\%, 14.45 points below the whole cycle, which is evidence for taking
+stance rather than swing. Eight participants give these comparisons little power, so the 60\,\%
+window is not shown to differ from the whole cycle rather than shown to match it.
+
+\begin{table}[!t]
+\caption{Where in the gait cycle the features come from, HGB$^\dagger$, LOSO}
+\label{tab:stance}
+\centering
+\scriptsize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& lead & \multicolumn{2}{c}{single cycle} & \multicolumn{2}{c}{calib.\ + 2 cycles} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+feature window & (s) & BA (\%) & $\Delta$ & BA (\%) & $\Delta$ \\
+\midrule
+\input{tables/tab_stance.tex} \\
+\bottomrule
+\end{tabular}
+\\[2pt]
+\footnotesize Lead is how long before the cycle ends the window closes. $\Delta$ is the paired
+per-participant change against the whole cycle; $^{*}$ exact sign-flip permutation $p<0.05$.
+\end{table}
+
 \subsection{Subject-dependent amputee models}
 Table~\ref{tab:amputee} reports the two subject-dependent amputee models with whole walks held out.
 Both models performed at roughly the level of the healthy subject-independent model when evaluated
