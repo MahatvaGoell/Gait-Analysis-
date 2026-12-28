@@ -24,6 +24,10 @@ SHORT = Path(__file__).resolve().parent / "short.tex"
 # from short.tex, so it is scanned with the same leniency: a pattern that finds nothing is an
 # omission, a wrong number is still an error.
 REVISED = Path(__file__).resolve().parent / "revised.tex"
+# letter.tex is the IEEE Sensors Letters version. It carries the same humanised sentences as
+# revised.tex, so it is held to the same patterns; its abstract is cut to the 150-word limit and so
+# matches fewer of them, which the lenient scan allows.
+LETTER = Path(__file__).resolve().parent / "letter.tex"
 # short.tex is an abridgement of main.tex for the supervisor. It shares the generated tables and
 # figures and repeats many of the same sentences, so the same patterns apply -- but it does not
 # contain all of them, so a pattern that finds nothing there is an omission, not an error. A wrong
@@ -247,7 +251,7 @@ def scan(path: Path, require_match: bool, extra=()) -> tuple[int, int]:
 
 def main() -> int:
     checked, bad = scan(TEX, require_match=True)
-    for doc, extra in ((SHORT, SHORT_CHECKS), (REVISED, REVISED_CHECKS)):
+    for doc, extra in ((SHORT, SHORT_CHECKS), (REVISED, REVISED_CHECKS), (LETTER, REVISED_CHECKS)):
         if not doc.exists():
             continue
         n, b = scan(doc, require_match=False, extra=extra)
@@ -257,7 +261,7 @@ def main() -> int:
         print(f"{n} prose figures checked in {doc.name}")
         checked += n
         bad += b
-    for doc in (TEX, REVISED):
+    for doc in (TEX, REVISED, LETTER):
         if not doc.exists():
             continue
         src = re.sub(r"\s+", " ", doc.read_text())
@@ -275,7 +279,7 @@ def main() -> int:
             if got != sums:
                 print(f"MISMATCH  {doc.name} counts {got}, the confusion matrix gives {sums}")
                 bad += 1
-    where = ", ".join(d.name for d in (TEX, SHORT, REVISED) if d.exists())
+    where = ", ".join(d.name for d in (TEX, SHORT, REVISED, LETTER) if d.exists())
     print(f"\n{checked} prose figures checked, {bad} unmatched, in {where}")
     return 1 if bad else 0
 
