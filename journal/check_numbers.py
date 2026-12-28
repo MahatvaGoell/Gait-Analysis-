@@ -46,6 +46,7 @@ O = "cycle_band_orientation_summary.csv"
 OL = "cycle_band_orientation_loso.csv"
 G = "cycle_cross_population_sidecheck_gain.csv"
 T1 = "cycle_combined_tuning_scored_only_one_cycle_summary.csv"
+SEL = "deep_healthy_nested_selection_seed_stability_summary.csv"
 SW = "cycle_stance_window.csv"
 SWP = "cycle_stance_window_paired.csv"
 
@@ -62,6 +63,7 @@ KEYS = {
     T1: ("settings",),
     SW: ("window", "design", "model"),
     SWP: ("design", "model", "window"),
+    SEL: ("config",),
 }
 
 one = ("one cycle", "HGB_tuned", "LOSO")
@@ -221,6 +223,51 @@ LETTER_CHECKS = [
       (SWP, (SW_ONE[0], SW_ONE[1], "swing (CoP peak)"), "mean_difference:-2")]),
 ]
 
+# The classifier-and-selection-policy result (Mahatva's three-seed run, 26 December). Every figure
+# is bound to the committed seed-stability summary; CatBoost is not installed here, so the paper's
+# numbers can be checked against that run's output but not reproduced from scratch.
+SEL_CHECKS = [
+    # Capture the figure, never spell it into the pattern: a literal here means a changed number
+    # stops the pattern matching instead of failing it, and an extra that misses is silent.
+    (r"balanced accuracy,? reaches ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%",
+     [(SEL, ("nested_accuracy",), "balanced_accuracy_mean"),
+      (SEL, ("nested_accuracy",), "balanced_accuracy_sd_across_subjects")]),
+    (r"macro-F1 falls to ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%",
+     [(SEL, ("nested_accuracy",), "macro_f1_mean"),
+      (SEL, ("nested_accuracy",), "macro_f1_sd_across_subjects")]),
+    (r"false transition calls rise from (\d+) to ([\d,]*\d)",
+     [(SEL, ("standard_hgb",), "false_transition_calls_mean:0"),
+      (SEL, ("nested_accuracy",), "false_transition_calls_mean:0")]),
+    (r"transition precision from ([\d.]+)\\,\\% to ([\d.]+)\\,\\%",
+     [(SEL, ("standard_hgb",), "transition_precision_pct_mean"),
+      (SEL, ("nested_accuracy",), "transition_precision_pct_mean")]),
+    (r"cap on the false-call rate gives ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% balanced",
+     [(SEL, ("nested_alarm_guarded",), "balanced_accuracy_mean"),
+      (SEL, ("nested_alarm_guarded",), "balanced_accuracy_sd_across_subjects")]),
+    (r"([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\% macro-F1",
+     [(SEL, ("nested_alarm_guarded",), "macro_f1_mean"),
+      (SEL, ("nested_alarm_guarded",), "macro_f1_sd_across_subjects")]),
+    (r"([\d.]+) points of balanced accuracy\s+\(95\\,\\% CI ([\d.]+) to ([\d.]+)\)",
+     [(SEL, ("nested_alarm_guarded",), "balanced_accuracy_change_pp:2"),
+      (SEL, ("nested_alarm_guarded",), "balanced_accuracy_ci_low_pp:2"),
+      (SEL, ("nested_alarm_guarded",), "balanced_accuracy_ci_high_pp:2")]),
+    (r"and ([\d.]+) of macro-F1 \(([\d.]+) to ([\d.]+)\)",
+     [(SEL, ("nested_alarm_guarded",), "macro_f1_change_pp:2"),
+      (SEL, ("nested_alarm_guarded",), "macro_f1_ci_low_pp:2"),
+      (SEL, ("nested_alarm_guarded",), "macro_f1_ci_high_pp:2")]),
+    (r"control returns ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%",
+     [(SEL, ("standard_hgb",), "balanced_accuracy_mean"),
+      (SEL, ("standard_hgb",), "balanced_accuracy_sd_across_subjects")]),
+    (r"CatBoost without reweighting reaches ([\d.]+)\\,\$\\pm\$\\,([\d.]+)\\,\\%",
+     [(SEL, ("standard_catboost",), "balanced_accuracy_mean"),
+      (SEL, ("standard_catboost",), "balanced_accuracy_sd_across_subjects")]),
+    (r"a ([\d.]+)-point gain in balanced accuracy\s+\(95\\,\\% CI ([\d.]+) to ([\d.]+)\) alongside a ([\d.]+)-point loss",
+     [(SEL, ("nested_accuracy",), "balanced_accuracy_change_pp:2"),
+      (SEL, ("nested_accuracy",), "balanced_accuracy_ci_low_pp:2"),
+      (SEL, ("nested_accuracy",), "balanced_accuracy_ci_high_pp:2"),
+      (SEL, ("nested_accuracy",), "macro_f1_change_pp:-2")]),
+]
+
 # Integer counts that must match a confusion matrix's row sums.
 COUNTS = [
     (r"6,176 scored windows[a-z: ]*(\d+) GI, ([\d,]+) short, ([\d,]+) long, (\d+) S\$\\to\$L, (\d+) L\$\\to\$S and (\d+) GT",
@@ -256,25 +303,31 @@ def scan(path: Path, require_match: bool, extra=()) -> tuple[int, int]:
     # neighbouring words are routinely split across lines.
     src = re.sub(r"\s+", " ", path.read_text())
     bad = checked = 0
-    for pattern, want in CHECKS + ([] if require_match else list(extra)):
+    # CHECKS must match in a document scanned with require_match; the extras are the wordings only
+    # some documents carry, so a miss there is silence, not a failure. Both are still compared when
+    # they do match -- an extra that went unchecked was how the stance numbers first travelled free.
+    for pattern, want, required in ([(p, w, require_match) for p, w in CHECKS]
+                                    + [(p, w, False) for p, w in extra]):
         hits = re.findall(pattern, src)
         if not hits:
-            if require_match:
+            if required:
                 print(f"NO MATCH  {path.name}: {pattern[:56]}... -- reword the pattern or the paper")
                 bad += 1
             continue
         got = hits[0] if isinstance(hits[0], tuple) else (hits[0],)
+        # Prose writes thousands with a comma; the result files do not.
+        got = [g.replace(",", "") for g in got]
         exp = [look(*w) for w in want]
         checked += len(exp)
-        if list(got) != exp:
-            print(f"MISMATCH  {path.name} says {list(got)}, the files give {exp}")
+        if got != exp:
+            print(f"MISMATCH  {path.name} says {got}, the files give {exp}")
             bad += 1
     return checked, bad
 
 
 def main() -> int:
-    checked, bad = scan(TEX, require_match=True)
-    for doc, extra in ((SHORT, SHORT_CHECKS), (REVISED, REVISED_CHECKS), (LETTER, REVISED_CHECKS + LETTER_CHECKS)):
+    checked, bad = scan(TEX, require_match=True, extra=REVISED_CHECKS + LETTER_CHECKS + SEL_CHECKS)
+    for doc, extra in ((SHORT, SHORT_CHECKS), (REVISED, REVISED_CHECKS), (LETTER, REVISED_CHECKS + LETTER_CHECKS + SEL_CHECKS)):
         if not doc.exists():
             continue
         n, b = scan(doc, require_match=False, extra=extra)

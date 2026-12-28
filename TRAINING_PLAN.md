@@ -1654,3 +1654,31 @@ returns is half a second.
 One caveat worth keeping in front of us: the cycle boundary and the CoP peak both come from the
 insole. Segmentation, not model input, so AGENTS.md is satisfied — but a thigh-band-only device
 would have to find those boundaries some other way, and that is not solved here.
+
+## 28 Dec — the best configuration, and why the headline metric was choosing the wrong one
+
+Mahatva's three-seed selection run came back and every figure in it checks out against the
+committed CSVs. His unreweighted HGB control lands within half a point of our ladder's top rung,
+and agrees with it to better than three points on every participant, which is what makes the rest
+of his column comparable: two separately written tracks, different library versions, same answer.
+
+The result worth having is not the highest number. Selecting on balanced accuracy reaches 81.6 %,
+the best figure anywhere in this work, by driving the transition multipliers to the top of the
+search range in all eight folds — and it quadruples the false transition calls, from 272 to 1,136,
+dropping transition precision from 44.5 % to 26.1 %. Balanced accuracy is the mean of per-class
+recalls with no precision term (`common/evaluate.py:29`), so it pays for recall bought with false
+alarms. Capping the false-call rate and ranking on macro-F1 instead gives 78.6 % with 76.9 %
+macro-F1, the best macro-F1 in the comparison, with fewer false calls than plain CatBoost. That is
+what both papers now report, preferred on the argument that a controller must not fire wrongly
+rather than on the score.
+
+Carried into `main.tex` (new Section III-E and Table V) and `letter.tex` (one paragraph; no room
+for the table). The stance-phase section is now in `main.tex` too, so the extended version is a
+superset of the Letter again. CatBoost is not installed here and his sklearn was 1.9.1 against
+1.6.1 on this machine, so those numbers are read from his committed run, not reproduced.
+
+Two checker bugs found while wiring this up, both of which had let numbers travel unchecked:
+`scan()` dropped the extra patterns entirely whenever `require_match` was set, so every stance
+figure in `main.tex` was unverified; and a hard-coded `81.6` in a pattern meant changing that
+number stopped the pattern matching instead of failing it. Both fixed, both mutation-tested.
+253 figures now checked across the four documents.

@@ -221,8 +221,38 @@ def tab_stance() -> None:
         lines.append(f"{label} & {lead:.2f} & " + " & ".join(cells) + " \\\\")
     write("tab_stance.tex", "\n".join(lines))
 
+def tab_selection() -> None:
+    """Classifier and selection policy, from the deep track's three-seed run.
+
+    These rows come from results Mahatva's run produced on 26 December; CatBoost is not installed
+    here and his sklearn was 1.9.1 against 1.6.1 on this machine, so the numbers are read from the
+    committed CSVs rather than reproduced. His standard_hgb control is the same design the ladder's
+    bottom rung reports and lands within half a point of it, which is what makes the rest of the
+    column comparable.
+
+    The alarm columns are the point of the table. Selecting on balanced accuracy alone drives the
+    transition reweighting to the ceiling in all eight folds and quadruples the false calls;
+    balanced accuracy rewards that because it is the mean of recalls with no precision term.
+    """
+    labels = [("standard_hgb", "HGB, no reweighting"),
+              ("standard_catboost", "CatBoost, no reweighting"),
+              ("nested_accuracy", "nested, balanced accuracy"),
+              ("nested_alarm_guarded", "nested, alarm-guarded")]
+    rs = rows("deep_healthy_nested_selection_seed_stability_summary.csv")
+    best = max(float(one(rs, config=k)["macro_f1_mean"]) for k, _ in labels)
+    lines = []
+    for key, label in labels:
+        r = one(rs, config=key)
+        f1 = float(r["macro_f1_mean"])
+        cells = [ms(r, "balanced_accuracy_mean", "balanced_accuracy_sd_across_subjects"),
+                 ms(r, "macro_f1_mean", "macro_f1_sd_across_subjects", bold=f1 == best),
+                 f"{float(r['false_transition_calls_mean']):.0f}",
+                 f"{float(r['transition_precision_pct_mean']):.1f}"]
+        lines.append(f"{label} & " + " & ".join(cells) + " \\\\")
+    write("tab_selection.tex", "\n".join(lines))
+
 
 if __name__ == "__main__":
     for fn in (tab_ladder, tab_protocol, tab_perclass, tab_tuning, tab_ablation,
-               tab_limb, tab_amputee, tab_stance):
+               tab_limb, tab_amputee, tab_stance, tab_selection):
         fn()

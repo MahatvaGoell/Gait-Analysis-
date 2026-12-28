@@ -42,7 +42,7 @@ Subject-Independent Models and Transfer to Amputated Limbs}
 Mahatva~Goel\IEEEauthorrefmark{1},
 Roop~Singh\IEEEauthorrefmark{1},
 and~Ashutosh~Tiwari\IEEEauthorrefmark{1}}% <-- confirm the author list, order and affiliations.
-\IEEEauthorblockA{\IEEEauthorrefmark{1}Indian Institute of Technology, India}%
+\IEEEauthorblockA{\IEEEauthorrefmark{1}Indian Institute of Technology Kharagpur, Kharagpur 721302, West Bengal, India}%
 \thanks{Corresponding author: O. Singh.}%
 \thanks{This work was approved by the Institutional Ethics Committee under IIT/SRIC/DEAN/2025/45.}%
 \thanks{Digital Object Identifier 10.1109/LSENS.XXXX.XXXXXXX}}
@@ -51,17 +51,16 @@ and~Ashutosh~Tiwari\IEEEauthorrefmark{1}}% <-- confirm the author list, order an
 
 \IEEEtitleabstractindextext{%
 \begin{abstract}[fig_graphical_abstract.pdf]
-A powered lower-limb prosthesis needs to know whether its user is starting to walk, holding a pace,
-lengthening or shortening their step, or stopping, and it needs to know this from sensors the user
-is willing to wear. We test an eight-channel low-cost force myography band worn around the thigh
+A powered lower-limb prosthesis must know whether its user is starting to walk, holding a pace,
+lengthening or shortening their step, or stopping, from sensors the user will actually wear. We test an eight-channel low-cost force myography band worn around the thigh
 across six gait activities. Eight healthy adults and two participants with lower-limb amputations
 walked a fixed five-short/five-long step protocol while wearing the band and an instrumented
 insole; the insole segments and labels the data and is never an input to the classifier. With two
 hyperparameters re-selected within each fold, the subject-independent model reached 74.2\,\% mean
 balanced accuracy for participants unseen in training, against 59.0\,\% for a single cycle without
-calibration or context. Subject-dependent amputee models reached 75.4\,\% and 74.5\,\%. Four
-well-spread channels matched all eight, and two unlabelled calibration walks raised step-length
-recall from 57--66\,\% to 82\,\%.
+calibration or context; selecting the classifier and transition weighting within each fold under a
+false-alarm cap raised this to 78.6\,\%. Four well-spread channels matched all eight, and two
+unlabelled calibration walks raised step-length recall from 57--66\,\% to 82\,\%.
 \end{abstract}
 
 \begin{IEEEkeywords}
@@ -191,6 +190,18 @@ classifier on an unseen walk of a known participant. Re-selecting both HGB hyper
 each fold by inner LOSO over the seven training participants gave 74.2\,$\pm$\,7.2\,\%, the figure
 reported here. The single-cycle baseline was unchanged under the same procedure. LDA and random
 forest consistently trailed, with the random forest's transition recall never exceeding 6\,\%.
+
+These figures all use HGB. Selecting the classifier and the transition reweighting inside each
+fold, on the same windows and participants over three seeds, changes both what is reachable and
+what should be reported. Ranking candidates on balanced accuracy reaches 81.6\,$\pm$\,5.4\,\%, but
+macro-F1 falls to 72.4\,$\pm$\,3.8\,\% and the false transition calls rise from 272 to 1,136,
+cutting transition precision from 44.5\,\% to 26.1\,\%. Balanced accuracy is the mean of the
+per-class recalls and carries no precision term, so recall bought with false alarms is rewarded.
+Ranking instead on macro-F1 under a cap on the false-call rate gives 78.6\,$\pm$\,6.0\,\% balanced
+accuracy with 76.9\,$\pm$\,4.8\,\% macro-F1, gaining 3.92 points of balanced accuracy
+(95\,\% CI 2.38 to 5.53) and 2.08 of macro-F1 (0.23 to 4.16) over an HGB control that reproduces
+the ladder's top rung to within half a point. All eight folds select a CatBoost variant, so the
+gain carries a dependency the rest of the design does not.
 
 \begin{table}[!t]
 \caption{Healthy subject-independent model, balanced accuracy (\%), LOSO over eight participants}
